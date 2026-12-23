@@ -74,7 +74,7 @@ android {
     defaultConfig {
         // Keep test fixtures out of the everyday installation.
         applicationId = project.hasProperty('isolatedPreview') ? 'app.nouri.journal.preview' : 'app.nouri.journal'
-        manifestPlaceholders = [appLabel: project.hasProperty('isolatedPreview') ? 'Nouri Preview' : 'Nouri']
+        manifestPlaceholders = [appLabel: 'Nouri']
         minSdk = 28
         targetSdk = 36
         versionCode = 30
