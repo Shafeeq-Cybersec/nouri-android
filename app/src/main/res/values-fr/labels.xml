@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">Accueil</string>
+    <string name="n_progress">Progrès</string>
+    <string name="n_coach">Coach</string>
+    <string name="n_settings">Réglages</string>
+    <string name="n_workouts">Séances</string>
+    <string name="n_today">Aujourd’hui</string>
+    <string name="n_yesterday">Hier</string>
+    <string name="n_protein">Protéines</string>
+    <string name="n_carbs">Glucides</string>
+    <string name="n_fat">Lipides</string>
+    <string name="n_water">Eau</string>
+    <string name="n_nutrition">Nutrition</string>
+</resources>

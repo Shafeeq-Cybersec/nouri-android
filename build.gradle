@@ -1,0 +1,11 @@
+buildscript {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    configurations.classpath.resolutionStrategy.force(
+        'org.jetbrains.kotlin:kotlin-stdlib:2.4.10',
+        'org.jetbrains.kotlin:kotlin-reflect:2.4.10'
+    )
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.5.0'
+        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.4.10'
+    }
+}

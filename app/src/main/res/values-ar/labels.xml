@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">الرئيسية</string>
+    <string name="n_progress">التقدم</string>
+    <string name="n_coach">المدرب</string>
+    <string name="n_settings">الإعدادات</string>
+    <string name="n_workouts">التمارين</string>
+    <string name="n_today">اليوم</string>
+    <string name="n_yesterday">أمس</string>
+    <string name="n_protein">البروتين</string>
+    <string name="n_carbs">الكربوهيدرات</string>
+    <string name="n_fat">الدهون</string>
+    <string name="n_water">الماء</string>
+    <string name="n_nutrition">التغذية</string>
+</resources>

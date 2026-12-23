@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/shell" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
+ android:orientation="vertical" android:padding="16dp" android:background="@drawable/panel">
+ <TextView android:id="@+id/widget_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/n_today" android:textStyle="bold" android:textSize="12sp" android:textColor="#D1B8FF"/>
+ <TextView android:id="@+id/energy" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="21sp" android:textStyle="bold"/>
+ <TextView android:id="@+id/macros" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#E3DDEF" android:textSize="13sp"/>
+</LinearLayout>

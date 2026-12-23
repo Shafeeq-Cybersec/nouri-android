@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">Головна</string>
+    <string name="n_progress">Прогрес</string>
+    <string name="n_coach">Тренер</string>
+    <string name="n_settings">Налаштування</string>
+    <string name="n_workouts">Тренування</string>
+    <string name="n_today">Сьогодні</string>
+    <string name="n_yesterday">Вчора</string>
+    <string name="n_protein">Білки</string>
+    <string name="n_carbs">Вуглеводи</string>
+    <string name="n_fat">Жири</string>
+    <string name="n_water">Вода</string>
+    <string name="n_nutrition">Харчування</string>
+</resources>

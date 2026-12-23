@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">Acasă</string>
+    <string name="n_progress">Progres</string>
+    <string name="n_coach">Antrenor</string>
+    <string name="n_settings">Setări</string>
+    <string name="n_workouts">Antrenamente</string>
+    <string name="n_today">Azi</string>
+    <string name="n_yesterday">Ieri</string>
+    <string name="n_protein">Proteine</string>
+    <string name="n_carbs">Carbohidrați</string>
+    <string name="n_fat">Grăsimi</string>
+    <string name="n_water">Apă</string>
+    <string name="n_nutrition">Nutriție</string>
+</resources>

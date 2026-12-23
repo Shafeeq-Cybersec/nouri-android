@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">होम</string>
+    <string name="n_progress">प्रगति</string>
+    <string name="n_coach">कोच</string>
+    <string name="n_settings">सेटिंग्स</string>
+    <string name="n_workouts">वर्कआउट</string>
+    <string name="n_today">आज</string>
+    <string name="n_yesterday">कल</string>
+    <string name="n_protein">प्रोटीन</string>
+    <string name="n_carbs">कार्ब्स</string>
+    <string name="n_fat">वसा</string>
+    <string name="n_water">पानी</string>
+    <string name="n_nutrition">पोषण</string>
+</resources>

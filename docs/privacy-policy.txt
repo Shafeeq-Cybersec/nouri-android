@@ -1,0 +1,27 @@
+Nouri privacy policy
+
+Effective 23 December 2026 · @PUBLISHER@
+
+Contact
+@CONTACT@
+
+Your diary
+Nouri works without an account. Your profile, goals, allergies, measurements, meals, photos, water, activity, weight, fasting records, drafts, notes, Coach history and settings are stored in the app’s private storage on this device. Nouri uses them to show your diary, reminders, estimates, progress and coaching. Widgets and notifications can display information outside the app. You can remove widgets or turn off notifications.
+
+Health Connect
+With permission, Nouri reads steps, weight, exercise, meals and hydration to import the categories and dates you choose. You can preview imports and enable step refresh when Nouri opens. You may send an individual workout’s title, type and times to Health Connect. These records may be available to other apps you authorize there. Review or revoke access in Health Connect. Revoking access stops new reads and writes. Delete existing copies in each app separately. Health records saved in your diary may appear in your totals, backups, exports and summaries you choose to share.
+
+Photos, location and voice
+Nouri requests camera access for meal photos and barcode scans. You can also select a photo with the Android picker. Food scanning starts on your device. To avoid sending the same photo twice, Nouri can reuse up to 32 recent food estimates for seven days. It stores food names, amounts, nutrition, positions and an image fingerprint in private cache storage, without a second photo, your notes or your key. This cache stays out of backups. Open the estimate menu and choose “Forget this estimate” to remove a result. Clearing the app cache also removes estimates. You can send a photo and optional note to the displayed model provider for a nutrition estimate. If you turn on “Gemini if unsure”, Nouri automatically sends a new scan photo to Google Gemini when local recognition is uncertain. This uses your saved Gemini key and may cost money. Turn it off in the scanner or under Settings → Coach access. On-device ML Kit analyzes labels, photos and barcodes. Google may receive SDK diagnostics such as device details, errors and performance metrics. Looking up a product sends its barcode and requested fields to Open Food Facts. Optional workout distance uses location while the timer is running and visible. Nouri stores distance without saving route coordinates. Device speech services can receive audio for transcription and text for playback and may process them online. Nouri does not retain microphone recordings.
+
+Coach and meal estimates
+Offline Coach uses local diary data. Connecting your own key is optional. By default your API key stays in memory for this session. If you choose Remember on this device, Nouri encrypts one key per provider, its endpoint, model and your defaults using Android Keystore. You can choose different providers for Coach and food scanning. Nouri restores saved connections locally when you open the app. Anyone with access to your unlocked app can use these connections. Nouri excludes them from backups and device transfers. To remove a saved connection, open Settings → Coach access, select your provider and choose Forget saved key. To revoke the key, use your provider’s account settings. A connection test sends a short test prompt. When you approve an estimate or question, the selected service receives the prompt and any selected details, such as nutrition, water totals, exercise or photos, over HTTPS. Providers include OpenAI, Google Gemini, Groq, OpenRouter and the custom server you choose. Routers may forward data to other models. Your provider can charge for use. Check its handling, retention and training terms before connecting. Never include secrets in a prompt.
+
+Sharing and backups
+Only share information you want others to see. A chosen app, clipboard, photo library, document service or cloud folder may keep a separate copy. ZIP backups include your diary, Coach history, settings and photos. Nouri does not encrypt exported files. Choose private storage. Scheduled backups keep older copies until you remove them. Stop automatic backups in Settings. Android’s automatic app backup and device transfer are disabled by Nouri.
+
+Retention and deletion
+Your records remain until you remove them or clear Nouri’s app storage. Remove individual diary entries and Coach questions in the app. Unreferenced meal photos are cleaned up on a subsequent launch after undo expires. Temporary sharing images older than 24 hours are cleaned up when preparing another share. To erase all local data, clear storage in Android app settings or uninstall the app. Separately remove exported files, shared pictures and Health Connect records. Contact external providers directly about their copies.
+
+Privacy and safety
+Nouri does not sell your information or use health data for advertising. Network services can see your IP address and apply their own privacy practices. If you contact the developer by email, your address and the information you choose to include are visible to the developer. Do not send your API key or medical details. If you use direct in-app reporting, the report contains the reason and feature only. It excludes the answer, prompt, diary, photos and key. Report categories are used to improve safety and are retained for up to 30 days. Nouri provides wellness estimates and cannot diagnose, treat or prevent medical conditions. Consult a qualified professional for medical decisions.

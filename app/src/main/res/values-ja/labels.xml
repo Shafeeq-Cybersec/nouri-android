@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">ホーム</string>
+    <string name="n_progress">進捗</string>
+    <string name="n_coach">コーチ</string>
+    <string name="n_settings">設定</string>
+    <string name="n_workouts">運動</string>
+    <string name="n_today">今日</string>
+    <string name="n_yesterday">昨日</string>
+    <string name="n_protein">たんぱく質</string>
+    <string name="n_carbs">炭水化物</string>
+    <string name="n_fat">脂質</string>
+    <string name="n_water">水分</string>
+    <string name="n_nutrition">栄養</string>
+</resources>

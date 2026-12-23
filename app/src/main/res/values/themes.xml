@@ -1,0 +1,11 @@
+<resources>
+    <style name="Nouri" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#09080F</item>
+        <item name="android:colorAccent">#BC96FF</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="Nouri.Launch" parent="Nouri">
+        <item name="android:windowBackground">@drawable/nouri_start</item>
+    </style>
+</resources>

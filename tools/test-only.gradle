@@ -1,0 +1,8 @@
+beforeProject { p ->
+    p.plugins.withId('com.android.application') {
+        p.androidComponents.finalizeDsl { dsl ->
+            dsl.defaultConfig.applicationId = 'app.nouri.checks.preview'
+            dsl.defaultConfig.manifestPlaceholders.appLabel = 'Nouri UI Checks'
+        }
+    }
+}

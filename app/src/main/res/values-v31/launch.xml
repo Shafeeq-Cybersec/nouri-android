@@ -1,0 +1,8 @@
+<resources>
+    <style name="Nouri.Launch.Base" parent="Nouri">
+        <item name="android:windowSplashScreenBackground">@color/nouri_ocean</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/nouri_open</item>
+        <item name="android:windowSplashScreenAnimationDuration">380</item>
+    </style>
+    <style name="Nouri.Launch" parent="Nouri.Launch.Base" />
+</resources>

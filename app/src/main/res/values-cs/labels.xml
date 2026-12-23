@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">Domů</string>
+    <string name="n_progress">Pokrok</string>
+    <string name="n_coach">Trenér</string>
+    <string name="n_settings">Nastavení</string>
+    <string name="n_workouts">Tréninky</string>
+    <string name="n_today">Dnes</string>
+    <string name="n_yesterday">Včera</string>
+    <string name="n_protein">Bílkoviny</string>
+    <string name="n_carbs">Sacharidy</string>
+    <string name="n_fat">Tuky</string>
+    <string name="n_water">Voda</string>
+    <string name="n_nutrition">Výživa</string>
+</resources>

@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="36" android:pathData="M96 80 H416 Q464 80 464 128 V416 Q464 464 416 464 H96 Q48 464 48 416 V128 Q48 80 96 80 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M272 232 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M352 232 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M272 312 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M352 312 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M112 312 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M192 312 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M112 392 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M192 392 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M272 392 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="36" android:pathData="M128 48v32M384 48v32" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="36" android:pathData="M464 160H48" />
+</vector>

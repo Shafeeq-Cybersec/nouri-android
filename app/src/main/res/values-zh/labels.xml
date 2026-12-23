@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">主页</string>
+    <string name="n_progress">进度</string>
+    <string name="n_coach">教练</string>
+    <string name="n_settings">设置</string>
+    <string name="n_workouts">训练</string>
+    <string name="n_today">今天</string>
+    <string name="n_yesterday">昨天</string>
+    <string name="n_protein">蛋白质</string>
+    <string name="n_carbs">碳水化合物</string>
+    <string name="n_fat">脂肪</string>
+    <string name="n_water">饮水</string>
+    <string name="n_nutrition">营养</string>
+</resources>

@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:shortcutShortLabel="@string/a_add_day" android:icon="@drawable/mark">
+        <intent android:action="app.nouri.ADD" android:targetPackage="app.nouri.journal" android:targetClass="app.nouri.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="water" android:shortcutShortLabel="@string/n_water" android:icon="@drawable/mark">
+        <intent android:action="app.nouri.WATER" android:targetPackage="app.nouri.journal" android:targetClass="app.nouri.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="train" android:shortcutShortLabel="@string/n_workouts" android:icon="@drawable/mark">
+        <intent android:action="app.nouri.TRAIN" android:targetPackage="app.nouri.journal" android:targetClass="app.nouri.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="voice" android:shortcutShortLabel="@string/n_coach" android:icon="@drawable/mark">
+        <intent android:action="app.nouri.VOICE" android:targetPackage="app.nouri.journal" android:targetClass="app.nouri.MainActivity"/>
+    </shortcut>
+</shortcuts>

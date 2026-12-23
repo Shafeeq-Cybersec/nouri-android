@@ -1,0 +1,14 @@
+<resources>
+    <string name="n_home">Start</string>
+    <string name="n_progress">Postępy</string>
+    <string name="n_coach">Trener</string>
+    <string name="n_settings">Ustawienia</string>
+    <string name="n_workouts">Treningi</string>
+    <string name="n_today">Dzisiaj</string>
+    <string name="n_yesterday">Wczoraj</string>
+    <string name="n_protein">Białko</string>
+    <string name="n_carbs">Węglowodany</string>
+    <string name="n_fat">Tłuszcz</string>
+    <string name="n_water">Woda</string>
+    <string name="n_nutrition">Odżywianie</string>
+</resources>

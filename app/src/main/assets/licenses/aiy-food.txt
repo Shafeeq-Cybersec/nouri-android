@@ -1,0 +1,12 @@
+Google AIY Food Classifier V1
+Copyright Google LLC
+Licensed under the Apache License, Version 2.0. See Apache-2.0.txt.
+Source: https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1
+Bundled unmodified as aiy-food-v1.tflite.
+SHA-256 03dd6d9129501f97be00775d9e17b5d9ad13be730149352adb8f4ca953b7a650
+aiy-food-v1-en.txt is the embedded probability-labels-en.txt copied without modification.
+The model suggests a dish name. It cannot establish portion weight, ingredients, allergens or edibility.
+
+LiteRT 2.5.0, Copyright Google LLC and contributors.
+https://github.com/google-ai-edge/LiteRT
+Apache License, Version 2.0. See Apache-2.0.txt.
