@@ -10,7 +10,7 @@ The [widget gallery](https://shafeeq-cybersec.github.io/nouri-app/#widgets) uses
 
 ## Integrity alerts
 
-Only a complete download from the live GitHub Pages site with an incorrect SHA-256 sends an automatic failure report. A separate [Netlify Free service](https://github.com/Shafeeq-Cybersec/nouri-app/tree/main/alerts) sends the developer email. Its verified form callback confirms that Netlify received the report. A missing confirmation leaves the download blocked. A 15-minute window groups repeat failures. Local selections, cancellations and successful checks do not send anything to that service.
+Only a complete download from the live GitHub Pages site with an incorrect SHA-256 sends an automatic failure report. A separate [Netlify Free service](https://github.com/Shafeeq-Cybersec/nouri-app/tree/main/alerts) accepts reports for branded delivery by a private Google Apps Script worker. Netlify Forms provides plain email when the worker is inactive. The website confirms receipt of the report, independently of final inbox delivery. A missing confirmation leaves the download blocked. A 15-minute window groups repeat failures. Local selections, cancellations and successful checks do not send anything to that service.
 
 When changing the release version, update and deploy the [alert service](https://github.com/Shafeeq-Cybersec/nouri-app/blob/main/alerts/README.md) with the corresponding version. The public website and its offline ZIP contain only browser code. Keep Netlify settings and generated inbox metadata out of the Android repository.
 
