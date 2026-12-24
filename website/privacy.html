@@ -8,7 +8,7 @@
   <meta name="description" content="How Nouri for Android stores your diary, uses permissions and handles optional connected services, backups and deletion.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/nouri.svg">
-  <script src="theme.js"></script>
+  <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=41.1">
 </head>
 <body class="privacy">
@@ -80,6 +80,8 @@
     <h2 id="web-privacy">About this download site</h2>
     <p>GitHub hosts these pages and the APK. GitHub Pages logs visitor IP addresses for security. See <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub’s data collection notice</a>. This site saves your day or night theme in your browser and creates the QR code on your device.</p>
     <p>The download page calculates SHA-256 in your browser and compares it with the published checksum before offering the APK for saving. The file check stays on your device. The site adds no separate download tracker. Direct GitHub release downloads use GitHub’s own counter.</p>
+    <p>If a complete APK from this site fails the SHA-256 comparison, your browser automatically sends the release version and failure type to Nouri’s alert service on Netlify. The service adds the time and a random report reference, groups repeat alerts and uses Netlify Forms to email the developer. Netlify processes connection information, including your IP address. The alert contains no APK, file contents, device identifiers or diary data.</p>
+    <p>Successful checks, cancellations, interrupted downloads and checks of files you select locally send no alert. See <a href="https://www.netlify.com/privacy/">Netlify’s privacy statement</a>.</p>
   </aside>
   <footer>
     <div class="wrap foot">

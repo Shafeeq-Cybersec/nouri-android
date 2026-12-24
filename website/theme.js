@@ -30,7 +30,12 @@
       const theme = root.dataset.theme === 'day' ? 'night' : 'day';
       try { localStorage.setItem(key, theme); } catch { /* Private storage is optional. */ }
       if (document.startViewTransition && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-        document.startViewTransition(() => render(theme));
+        // Chrome can skip the animation when a phone rotates mid-transition.
+        // The update callback still applies the theme in that case.
+        const transition = document.startViewTransition(() => render(theme));
+        transition.ready.catch(error => {
+          if (!['AbortError', 'InvalidStateError'].includes(error.name)) console.error(error);
+        });
       } else {
         render(theme);
       }

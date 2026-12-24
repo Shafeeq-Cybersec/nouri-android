@@ -50,7 +50,7 @@
 .file-label { font-weight: 600; color: var(--status); font-size: 14px; letter-spacing: -.015em }
 .download-dialog h2 { font-size: clamp(26px, 6.7vw, 32px); letter-spacing: -.045em; margin: 10px auto }
 #download-message { color: var(--ink); font-size: 15px; line-height: 1.55; text-wrap: pretty; min-height: 3.1em }
-.file-summary {
+.file-summary, .file-report {
   display: flex;
   align-items: center;
   text-align: left;
@@ -61,6 +61,34 @@
   margin: 22px 0 16px;
 }
 .file-size { display: block; color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums }
+.file-report {
+  --notice: var(--blue);
+  --wash: var(--accent-bg);
+  min-height: 80px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--wash) 68%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notice) 12%, transparent);
+  line-height: 1.35;
+}
+.file-report:is([data-status=accepted],[data-status=duplicate]) { --notice: #07624e; --wash: #e0f7ef }
+[data-theme=night] .file-report:is([data-status=accepted],[data-status=duplicate]) { --notice: #89f3cd; --wash: #093c37 }
+.file-report[data-status=unconfirmed] { --notice: var(--ink); --wash: var(--tint) }
+.file-report strong { display: block; color: var(--notice); font-size: 14px; letter-spacing: -.02em }
+.file-report span { display: block; margin-top: 3px; color: var(--ink); font-size: 12px }
+.report-mark {
+  display: grid;
+  flex: 0 0 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--notice);
+  background: color-mix(in srgb, var(--notice) 10%, transparent);
+}
+.report-mark svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round }
+.report-mark :is(circle,path) { display: none }
+.report-mark .sending { stroke-dasharray: 39 18 }
+[data-status=sending] .sending, [data-status=unconfirmed] .uncertain,
+.file-report:is([data-status=accepted],[data-status=duplicate]) .reported { display: block }
 .file-badge {
   display: flex;
   gap: 4px;
@@ -87,6 +115,8 @@
 .manual-download { margin-top: 14px; color: var(--ink); font-size: 14px }
 .manual-download a { color: var(--blue) }
 @keyframes verify-turn { to { transform: rotate(270deg) } }
+@keyframes report-spin { to { transform: rotate(360deg) } }
+@keyframes report-appear { from { opacity: 0; transform: translateY(7px) } to { opacity: 1; transform: none } }
 @keyframes verify-tick { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
 @keyframes verify-pop { 0% { transform: scale(.92) } 54% { transform: scale(1.045) } 100% { transform: scale(1) } }
 @keyframes verify-halo { from { transform: scale(.94); opacity: .48 } to { transform: scale(1.38); opacity: 0 } }
@@ -94,14 +124,19 @@
   .download-dialog[open] .file-orbit { animation: verify-pop .46s ease-out }
   .download-dialog[data-state=checking] .file-ring { animation: verify-turn .95s linear infinite }
   .download-dialog[data-state=ok] .tick { stroke-dasharray: 1; animation: verify-tick .42s ease both }
-  .download-dialog[data-state=ok] .file-orbit::after {
+  .download-dialog:is([data-state=ok],[data-state=failed]) .file-orbit::after {
     content: ""; position: absolute; inset: 0; border: 2px solid currentColor;
     border-radius: inherit; animation: verify-halo .78s ease-out both;
   }
   .download-dialog[data-state=ok] .file-save { animation: arrive .35s ease-out }
+  .download-dialog[data-state=failed] .error-glyph { stroke-dasharray: 1; animation: verify-tick .38s ease-out both }
+  .file-report { animation: report-appear .34s cubic-bezier(.2,.75,.32,1) both; transition: background .35s ease }
+  .file-report[data-status=sending] svg { animation: report-spin 1s linear infinite }
+  .file-report .reported { stroke-dasharray: 1; animation: verify-tick .4s ease both }
+  .file-report:not([data-status=sending]) .report-mark { animation: verify-pop .45s ease both }
 }
 @media (max-width: 380px) {
-  .file-summary { gap: 8px; padding: 11px }
+  .file-summary, .file-report { gap: 8px; padding: 11px }
   .file-size { font-size: 12px }
   .file-badge { padding: 5px 7px; font-size: 11px }
   .file-badge .icon { display: none }
@@ -110,5 +145,5 @@
   .download-scene { height: 120px }
   .file-orbit { width: 82px; margin-top: 0 }
   .file-percent { font-size: 21px }
-  .file-summary { margin: 12px 0 }
+  .file-summary, .file-report { margin: 12px 0 }
 }

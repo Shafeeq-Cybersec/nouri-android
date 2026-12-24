@@ -17,12 +17,12 @@
   <link rel="icon" href="assets/nouri.svg">
   <link rel="preload" href="assets/fonts/dmsans_700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <script src="theme.js"></script>
+  <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=41.1">
-  <link rel="stylesheet" href="download.css?v=1">
+  <link rel="stylesheet" href="download.css?v=2">
   <script src="assets/qrcode.min.js" defer></script>
   <script src="site.js?v=41.1" defer></script>
-  <script src="download.js?v=1" defer></script>
+  <script src="download.js?v=2" defer></script>
 </head>
 <body id="overview">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -272,7 +272,7 @@
           <ol class="steps">
             <li>
               <h3>Download the APK</h3>
-              <p>Tap <a href="#get" data-download aria-haspopup="dialog">Download APK</a> on Android 9 or later. Your browser checks the file against the published SHA-256 before saving. If it doesn’t match, the download stops.</p>
+              <p>Tap <a href="#get" data-download aria-haspopup="dialog">Download APK</a> on Android 9 or later. Your browser checks the SHA-256 before saving. If the checksum differs, the site blocks the download and tries to <a href="privacy.html#web-privacy">alert the developer</a>.</p>
             </li>
             <li>
               <h3>Open the file</h3>
@@ -362,7 +362,7 @@
           <path class="shield" d="M24 4C18 8 10 10 7 10v12c0 12 9 19 17 22 8-3 17-10 17-22V10C38 10 30 8 24 4Z"/>
           <path class="arrow" d="M24 15v15m-6-6 6 6 6-6"/>
           <path class="tick" pathLength="1" d="m16 24 5.5 5.5L33 18"/>
-          <path class="error-glyph" d="M24 16v9m0 6v.1"/>
+          <path class="error-glyph" pathLength="1" d="M24 16v9m0 6v.1"/>
         </svg>
         <span class="file-percent"></span>
       </div>
@@ -378,6 +378,16 @@
         <img src="assets/nouri.svg" alt="" width="38" height="38">
         <div><strong>Nouri.apk</strong><span class="file-size"></span></div>
         <span class="file-badge"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>SHA-256</span>
+      </div>
+      <div class="file-report" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <div class="report-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle class="sending" cx="12" cy="12" r="9"/>
+            <path class="reported" pathLength="1" d="m5 12 4.5 4.5L19 7"/>
+            <path class="uncertain" d="M12 7v5m0 4v.1"/>
+          </svg>
+        </div>
+        <div><strong></strong><span></span></div>
       </div>
       <input type="file" accept=".apk,application/vnd.android.package-archive" hidden>
       <button class="button primary file-action" type="button" autofocus>Download APK</button>

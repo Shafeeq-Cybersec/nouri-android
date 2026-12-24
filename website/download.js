@@ -14,13 +14,67 @@
   const save = find('.file-save');
   const progress = find('.file-progress');
   const input = find('input');
+  const summary = find('.file-summary');
+  const notice = find('.file-report');
+  const live = location.origin === 'https://shafeeq-cybersec.github.io' &&
+    /^\/nouri-app\/(?:index\.html)?$/.test(location.pathname);
+  let reporting;
+  let noticeRevision = 0;
   let active;
   let blobURL;
   let returnFocus;
 
   class Mismatch extends Error {}
 
+  // Report only a completed live transfer with a different digest. Never upload
+  // file data or notify for local selections, cancellations or transport errors.
+  async function sendAlert() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch('https://nouri-integrity-shafeeq.netlify.app/mismatch', {
+        method: 'POST', body: 'sha256:' + version, credentials: 'omit',
+        redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true,
+        signal: controller.signal
+      });
+      if (response.status === 200) {
+        const { status } = await response.json();
+        if (status === 'accepted' || status === 'duplicate') return status;
+      }
+    } catch {
+      // A report is best effort. The integrity decision never depends on it.
+    } finally {
+      clearTimeout(timer);
+    }
+    return 'unconfirmed';
+  }
+
+  function reportState(status) {
+    const [title, detail] = {
+      sending: ['Alerting the developer…', 'Only the version and issue are sent.'],
+      accepted: ['Report sent to developer', 'Your APK stayed on this device.'],
+      duplicate: ['Already reported', 'The developer has a recent report.'],
+      unconfirmed: ['Alert unconfirmed', 'The download is still blocked.']
+    }[status];
+    notice.dataset.status = status;
+    notice.querySelector('strong').textContent = title;
+    notice.querySelector('span').textContent = detail;
+  }
+
+  async function notifyDeveloper() {
+    const revision = ++noticeRevision;
+    summary.hidden = true;
+    notice.hidden = false;
+    reportState('sending');
+    reporting ??= sendAlert().finally(() => { reporting = undefined; });
+    const status = await reporting;
+    if (revision === noticeRevision && dialog.open) reportState(status);
+  }
+
   function show(state, title, description, button = '') {
+    noticeRevision++;
+    notice.hidden = true;
+    summary.hidden = false;
     const busy = state === 'loading' || state === 'checking';
     dialog.dataset.state = state;
     dialog.style.setProperty('--arc', state === 'ready' || state === 'loading' ? 0 : 100);
@@ -105,7 +159,14 @@
       const result = await crypto.subtle.digest('SHA-256', data);
       if (active !== job || job.signal.aborted || !dialog.open) return;
       const actual = Array.from(new Uint8Array(result), b => b.toString(16).padStart(2, '0')).join('');
-      if (actual !== checksum) throw new Mismatch();
+      if (actual !== checksum) {
+        if (live && !file) {
+          show('failed', 'Download blocked', 'The SHA-256 checksum didn’t match. No APK was saved.', 'Try again');
+          notifyDeveloper();
+          return;
+        }
+        throw new Mismatch();
+      }
       blobURL = URL.createObjectURL(file || new Blob([data], { type: 'application/vnd.android.package-archive' }));
       save.href = blobURL;
       save.textContent = file ? 'Save verified APK' : 'Save APK again';
@@ -133,6 +194,7 @@
     else if (start) input.click();
   }
   function cleanUp() {
+    noticeRevision++;
     active?.abort();
     active = null;
     if (blobURL) {

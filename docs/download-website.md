@@ -8,6 +8,12 @@ The [website QR code](https://shafeeq-cybersec.github.io/nouri-app/downloads/nou
 
 The [widget gallery](https://shafeeq-cybersec.github.io/nouri-app/#widgets) uses the nine Android launcher previews from `app/src/main/res/drawable-nodpi/picker_*.png`. Their copies in `website/assets/widgets/` omit the `picker_` prefix. Keep Daily Balance selected by default.
 
+## Integrity alerts
+
+Only a complete download from the live GitHub Pages site with an incorrect SHA-256 sends an automatic failure report. A separate [Netlify Free service](https://github.com/Shafeeq-Cybersec/nouri-app/tree/main/alerts) sends the developer email. Its verified form callback confirms that Netlify received the report. A missing confirmation leaves the download blocked. A 15-minute window groups repeat failures. Local selections, cancellations and successful checks do not send anything to that service.
+
+When changing the release version, update and deploy the [alert service](https://github.com/Shafeeq-Cybersec/nouri-app/blob/main/alerts/README.md) with the corresponding version. The public website and its offline ZIP contain only browser code. Keep Netlify settings and generated inbox metadata out of the Android repository.
+
 ## Run a local preview
 
 On a fresh checkout, put the matching preview APK in `website/downloads/`. Git ignores the binary. From the Android repository root, run these commands in PowerShell to serve the same versioned path as Pages.
