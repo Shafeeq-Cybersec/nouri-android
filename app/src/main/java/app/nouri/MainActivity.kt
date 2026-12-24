@@ -38,6 +38,7 @@ private val privacyActions = setOf(
 
 class MainActivity : ComponentActivity() {
     private val diary by viewModels<Journal>()
+    private var launchCapture by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system owns the launch animation. Never wait for it before drawing the diary.
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalJournal provides diary) {
                 Prism {
-                    val night = dark
+                    val night = dark || diary.route?.panel == Panel.Barcode
                     val scanStep=if(diary.route?.panel==Panel.MealScan) diary.scanner?.step else null
                     SideEffect {
                         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -60,9 +61,18 @@ class MainActivity : ComponentActivity() {
                     LifecycleResumeEffect(Unit) {
                         diary.refresh()
                         diary.refreshSteps()
+                        reconcileReminderTiming(diary.profile)
                         onPauseOrDispose {}
                     }
-                    PlatformActions { NouriApp() }
+                    PlatformActions {
+                        ReleaseHost { NouriApp() }
+                        val tools = LocalTools.current
+                        LaunchedEffect(launchCapture) {
+                            val action = launchCapture ?: return@LaunchedEffect
+                            launchCapture = null
+                            tools.voice(false)
+                        }
+                    }
                 }
             }
         }
@@ -70,6 +80,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(i: android.content.Intent?) {
         when (i?.action) {
+            SHOW_UPDATE, SHOW_SAMPLE -> if (supportsUpdates(this) && diary.route?.panel != Panel.Onboarding) {
+                diary.select(3)
+                diary.open(Panel.Updates, text = i.action.orEmpty())
+            }
             in privacyActions -> {
                 diary.select(3)
                 diary.open(Panel.Privacy)
@@ -90,6 +104,28 @@ class MainActivity : ComponentActivity() {
                     else -> diary.open(Panel.Add)
                 }
             }
+            OPEN_CAMERA, OPEN_BARCODE, OPEN_DICTATION, OPEN_MANUAL,
+            OPEN_MEALS, OPEN_TIMER, OPEN_WEIGHT, OPEN_TODAY -> {
+                // Only a widget's private alias may invoke the camera or dictation.
+                if (i.component?.className != WIDGET_ENTRY || diary.route?.panel == Panel.Onboarding) return
+                diary.refresh()
+                diary.select(0)
+                diary.date = diary.today
+                when (i.action) {
+                    OPEN_CAMERA -> diary.open(Panel.MealScan, diary.newMeal())
+                    OPEN_BARCODE -> diary.open(Panel.Barcode, diary.newMeal())
+                    OPEN_DICTATION -> {
+                        diary.open(Panel.Scan, diary.newMeal())
+                        diary.mealVoiceGroup = null
+                        launchCapture = i.action
+                    }
+                    OPEN_MEALS -> diary.open(Panel.Food, text = "quick")
+                    OPEN_MANUAL -> diary.open(Panel.EditMeal, diary.newMeal(), "simple")
+                    OPEN_TIMER -> diary.open(Panel.Fasting)
+                    OPEN_WEIGHT -> diary.open(Panel.Number, Entry(Kind.Weight, diary.today))
+                }
+            }
+            VIEW_PROGRESS -> diary.select(1)
             SHOW_VOICE -> {
                 diary.select(2)
                 diary.open(Panel.Conversation)
@@ -151,7 +187,7 @@ internal fun NouriApp() {
     }
     val route = book.route
     val fullScreen = route != null && when (route.panel) {
-        Panel.MealScan, Panel.Personalize, Panel.Food, Panel.Assistant, Panel.Collage, Panel.Stickers, Panel.Water -> true
+        Panel.Onboarding, Panel.Barcode, Panel.MealScan, Panel.Personalize, Panel.Food, Panel.Assistant, Panel.Collage, Panel.Stickers, Panel.Water -> true
         Panel.Share -> route.text != "text"
         Panel.Details -> foodMetrics.any { it.name == route.text }
         Panel.EditMeal -> route.text == "simple" || route.text != "form" && route.entry?.let { row ->
@@ -177,12 +213,14 @@ internal fun NouriApp() {
                 key(route) {
                     when {
                         route.panel == Panel.Water -> WaterTracker()
+                        route.panel == Panel.Barcode -> PackScanner(requireNotNull(route.entry))
                         route.panel == Panel.MealScan -> book.scanner?.let { MealScanner(it) }
                         route.panel == Panel.Assistant -> CoachAccess()
                         route.panel == Panel.Collage -> CollageEditor(route.entry)
                         route.panel == Panel.Stickers -> StickerEditor(route.entry)
                         route.panel == Panel.Share -> StoryEditor(route)
                         route.panel == Panel.Personalize -> Personalize()
+                        route.panel == Panel.Onboarding -> Onboarding()
                         route.panel == Panel.EditMeal && route.text == "simple" -> MealEditor(requireNotNull(route.entry))
                         route.panel == Panel.Food && route.text in listOf("quick", "repeat") -> QuickFood(route.text == "repeat")
                         else -> DiaryScreen(route)

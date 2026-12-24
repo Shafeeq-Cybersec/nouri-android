@@ -88,7 +88,7 @@ fun Pantry() {
                 .clickable {
                     when (index) {
                         0 -> b.open(Panel.Photos, fresh)
-                        1 -> b.open(Panel.Scan, fresh, "#barcode")
+                        1 -> b.open(Panel.Barcode, fresh)
                         else -> b.open(Panel.EditMeal, fresh.copy(label = query.trim()))
                     }
                 }.heightIn(min = 82.dp).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,

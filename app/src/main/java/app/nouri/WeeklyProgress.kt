@@ -417,6 +417,9 @@ fun Progress() {
                     }
                 Link("$label →") { if (finding.points.isEmpty()) b.select(0) else review = true }
             }
+        Action("Weekly review", Icons.Rounded.DateRange, Modifier.fillMaxWidth(), false) {
+            b.open(Panel.Review)
+        }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

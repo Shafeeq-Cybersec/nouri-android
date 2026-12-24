@@ -58,6 +58,10 @@ internal data class Connections(
                     .put("provider", it.provider.name)
                     .put("endpoint", it.endpoint)
                     .put("model", it.model)
+                    .apply {
+                        if (it.provider == Provider.Gemini && it.model !in GeminiModels.presets)
+                            put("customModel", true)
+                    }
                     .put("token", it.token)
             )
         }
@@ -71,13 +75,16 @@ internal data class Connections(
     }
 
     companion object {
-        private fun readSession(obj: JSONObject) =
-            ModelSession(
-                Provider.valueOf(obj.getString("provider")),
-                obj.getString("endpoint"),
-                obj.getString("model"),
-                obj.getString("token"),
-            )
+        private fun readSession(obj: JSONObject): ModelSession {
+            val provider = Provider.valueOf(obj.getString("provider"))
+            val endpoint = obj.getString("endpoint")
+            val model = obj.getString("model")
+            // Earlier releases saved the selected model separately from the profile hint.
+            // Never change a custom endpoint or a deliberately entered model on reload.
+            val selected = if (provider == Provider.Gemini && endpoint == provider.endpoint &&
+                !obj.optBoolean("customModel")) GeminiModels.restore(model) else model
+            return ModelSession(provider, endpoint, selected, obj.getString("token"))
+        }
 
         fun decode(bytes: ByteArray): Connections {
             val obj = JSONObject(bytes.toString(Charsets.UTF_8))

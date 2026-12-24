@@ -170,7 +170,7 @@ internal object FoodLibrary {
     @Volatile private var index: FoodIndex? = null
 
     suspend fun get(book: Journal): FoodIndex =
-        withContext(Dispatchers.IO) {
+        index ?: withContext(Dispatchers.IO) {
             index
                 ?: synchronized(this@FoodLibrary) {
                     index

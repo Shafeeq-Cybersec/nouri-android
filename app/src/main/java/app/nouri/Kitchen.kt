@@ -68,7 +68,7 @@ private fun shortcuts(): List<Shortcut> {
             copyText(R.string.hint_barcode),
             readable(sky),
         ) {
-            b.open(Panel.Scan, b.newMeal(), "#barcode")
+            b.open(Panel.Barcode, b.newMeal())
         },
         Shortcut(Icons.Rounded.WaterDrop, copyText(R.string.n_water), "", readable(sky)) {
             b.open(Panel.Number, Entry(Kind.Water, b.date))

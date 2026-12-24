@@ -143,12 +143,15 @@ val defaultProductFields = listOf("brands", "ingredients_text", "allergens")
 val productOptions =
     defaultProductFields + listOf("quantity", "serving_size", "countries", "labels", "traces")
 
+// Accent indices are persisted in profiles and backups. Keep the palette order stable.
+internal const val OCEAN_BLUE_ACCENT = 16
+
 data class Profile(
     val name: String = "",
     val goals: List<Double> =
         listOf(2000.0, 100.0, 250.0, 65.0, 25.0, 0.0, 0.0, 2000.0, 0.0, 8000.0, 30.0) +
             List(Metric.entries.size - 11) { 0.0 },
-    val accent: Int = 19,
+    val accent: Int = OCEAN_BLUE_ACCENT,
     val style: String = "Dark",
     val pounds: Boolean = false,
     val ounces: Boolean = false,
@@ -177,6 +180,10 @@ data class Profile(
     val flexDays: Set<LocalDate> = emptySet(),
     val cuisine: String = "Worldwide",
     val personalized: Boolean = false,
+    val plan: PlanInputs? = null,
+    val reminderTypes: Map<Int, ReminderType> = emptyMap(),
+    val quietStart: Int = -1,
+    val quietEnd: Int = -1,
 ) {
     fun quickGlass() =
         if (glassMl > 0) glassMl.toDouble() else if (ounces) 8.0 / factor(Metric.Water) else 250.0

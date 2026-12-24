@@ -8,8 +8,6 @@ import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class GeminiBusy : Exception()
-
 /** Output contract for Gemini image scans only. The same schema applies on a manual retry. */
 internal object GeminiMeal {
     const val MAX_TOKENS = 3072
@@ -83,8 +81,11 @@ internal object GeminiMeal {
                 .put("responseJsonSchema", schema())
                 .put("maxOutputTokens", MAX_TOKENS)
         val level =
-            when (model) {
+            when (model.removePrefix("models/")) {
+                GeminiModels.LITE,
+                GeminiModels.FLASH_36,
                 "gemini-helium" -> "minimal"
+                GeminiModels.FLASH_38,
                 "gemini-4-neon",
                 "gemini-4-carbon" -> "low"
                 else -> null

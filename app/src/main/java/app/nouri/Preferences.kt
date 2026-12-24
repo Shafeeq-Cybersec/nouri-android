@@ -31,6 +31,7 @@ fun Settings() {
     val ctx = LocalContext.current
     val settings = listOf(
         Triple("Daily goals", Icons.Rounded.Tune, Panel.Goals),
+        Triple("Personalized plan", Icons.Rounded.AutoAwesome, Panel.Onboarding),
         Triple(copyText(R.string.a_appearance), Icons.Outlined.Palette, Panel.Themes),
         Triple(copyText(R.string.a_layout), Icons.Rounded.Home, Panel.Layout),
         Triple(copyText(R.string.a_reminders), Icons.Outlined.Notifications, Panel.Alerts),
@@ -42,9 +43,11 @@ fun Settings() {
         Triple(copyText(R.string.a_prefs), Icons.Rounded.Straighten, Panel.Preferences),
         Triple(copyText(R.string.a_tabs), Icons.Rounded.SwapHoriz, Panel.Tabs),
         Triple("Barcode details", Icons.Rounded.QrCodeScanner, Panel.ProductFields),
-        Triple("Make Nouri yours", Icons.Rounded.AutoAwesome, Panel.Personalize)
+        Triple("Make Nouri yours", Icons.Rounded.AutoAwesome, Panel.Personalize),
+        Triple("Home screen widgets", Icons.Rounded.Widgets, Panel.Widgets),
+        Triple("App updates", Icons.Rounded.SystemUpdate, Panel.Updates)
     )
-    val colors = listOf(mint, accent, sky, gold, rose, accent, sky, mint, gold, mint, sky, accent, accent)
+    val colors = listOf(mint, accent, accent, sky, gold, rose, accent, sky, mint, gold, mint, sky, accent, accent, sky, mint)
     Page(copyText(R.string.n_settings), trailing = {
         Orb(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Search settings", tint = ink) {
             searching = !searching
@@ -67,11 +70,14 @@ fun Settings() {
             }
         }
         val aliases = mapOf(Panel.Health to "Health Connect", Panel.Assistant to "Coach meal estimates model BYOK bring your own key API key remember saved forget encrypted OpenAI Gemini Groq OpenRouter custom endpoint",
+            Panel.Onboarding to "height weight gain loss age activity calories onboarding",
             Panel.Data to "data import restore", Panel.Layout to "add menu")
-        listOf("Preferences" to 0..3, "Data & privacy" to 4..7, "More settings" to 8..12).forEach { (title, group) ->
+        listOf("Preferences" to ((0..4).toList() + 14), "Data & privacy" to (5..8).toList(),
+            "More settings" to ((9..13).toList() + 15)).forEach { (title, group) ->
             val visible = group.filter { i ->
-                settings[i].first.contains(query.trim(), true) || title.contains(query.trim(), true) ||
-                    aliases[settings[i].third].orEmpty().contains(query.trim(), true)
+                (settings[i].third != Panel.Updates || supportsUpdates(ctx)) &&
+                    (settings[i].first.contains(query.trim(), true) || title.contains(query.trim(), true) ||
+                    aliases[settings[i].third].orEmpty().contains(query.trim(), true))
             }
             if (visible.isNotEmpty()) {
                 Box(Modifier.padding(top = 9.dp)) { Heading(title) }
@@ -79,6 +85,7 @@ fun Settings() {
                     visible.forEachIndexed { index, i ->
                         val (label, icon, panel) = settings[i]
                         val detail = when (panel) {
+                            Panel.Onboarding -> p.plan?.goal?.label ?: ""
                             Panel.Themes -> p.style
                             Panel.Assistant -> listOfNotNull(b.connection, b.scanConnection)
                                 .map { it.provider.label }.distinct().joinToString(" · ").ifBlank { "Local only" }
@@ -107,7 +114,7 @@ fun Settings() {
                 }.onFailure { b.message("Choose the language in Android settings.") }
             }
         }
-        Txt("Nouri  ·  0.17.0", 14, muted, semi, Modifier.fillMaxWidth(), true)
+        Txt("Nouri  ·  ${BuildConfig.VERSION_NAME}", 14, muted, semi, Modifier.fillMaxWidth(), true)
         Txt("Nouri for Android", 13, muted, modifier = Modifier.fillMaxWidth(), center = true)
     }
 }
@@ -124,7 +131,8 @@ private fun Targets() {
     SheetTop("Your daily goals")
     Field("Name (optional)", name) { name = it }
     Hint(
-        "Set personal targets. These starting values are editable examples. Use 0 for a nutrient you don’t track."
+        if (p.configured) "Edit your daily targets. Use 0 for a nutrient you don’t track."
+        else "These are examples. Set your own targets or try Personalized plan in Settings."
     )
     var more by rememberSaveable { mutableStateOf(false) }
     Link(if (more) "Show core targets" else "Set micronutrient goals") { more = !more }
@@ -251,6 +259,8 @@ fun Options(route: Route) {
             Link("Reset order") { b.configure(p.copy(tabs = Profile().tabs)) }
         }
         Panel.Alerts -> ReminderSettings()
+        Panel.Widgets -> WidgetGallery()
+        Panel.Updates -> UpdateSettings(route.text)
         Panel.Health -> ConnectPanel()
         Panel.Privacy -> PrivacyPolicy()
         Panel.Data -> {
@@ -301,7 +311,7 @@ fun Options(route: Route) {
                 "Optional GPS distance uses precise location only while the timer is running and visible. Coordinates are never saved. A photo export saves a JPEG to a location you choose."
             )
             Hint(
-                "Voice entry uses your device’s speech provider. Photo capture uses your camera app. Barcode lookup sends the number to Open Food Facts. Model requests send only the selected text, summary or photo."
+                "Voice entry uses your device’s speech provider. The barcode scanner reads camera frames on this device. New lookups send the number to Open Food Facts and may download a product photo. Model requests send only the selected text, summary or photo."
             )
             Hint(
                 "Product information from Open Food Facts contributors under ODbL. Check the label before logging."

@@ -42,6 +42,8 @@ enum class Panel {
     Health,
     Privacy,
     Alerts,
+    Widgets,
+    Updates,
     Tabs,
     Restore,
     Share,
@@ -49,6 +51,7 @@ enum class Panel {
     Stickers,
     Scan,
     MealScan,
+    Barcode,
     Month,
     Combine,
     HealthReview,
@@ -63,6 +66,7 @@ enum class Panel {
     Outdoor,
     Split,
     Personalize,
+    Onboarding,
 }
 
 data class Route(val panel: Panel, val entry: Entry? = null, val text: String = "")
@@ -127,8 +131,8 @@ class Journal(app: Application) : AndroidViewModel(app) {
     var date by mutableStateOf(LocalDate.now())
     var today by mutableStateOf(LocalDate.now())
     var route by mutableStateOf<Route?>(
-        if (entries.isEmpty() && profile == Profile() && drafts.items.isEmpty())
-            Route(Panel.Personalize, text = "welcome") else null
+        if (entries.isEmpty() && !archive.hasProfile && drafts.items.isEmpty())
+            Route(Panel.Onboarding, text = "welcome") else null
     )
     internal var scanner: MealScanDraft? = null
     var notice by mutableStateOf<Notice?>(null)
@@ -156,7 +160,7 @@ class Journal(app: Application) : AndroidViewModel(app) {
             try {
                 remembered = withContext(Dispatchers.IO) { vault.load() } ?: Connections()
                 connections = remembered
-                if (savedConnection && route?.panel == Panel.Personalize && route?.text == "welcome") route = null
+                if (savedConnection && route?.panel == Panel.Onboarding && route?.text == "welcome") route = null
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -342,8 +346,15 @@ class Journal(app: Application) : AndroidViewModel(app) {
         date = date.plusDays(n).coerceAtMost(today)
     }
 
+    private var widgetRevision = waterRevision
+
     fun refresh() {
+        if (widgetRevision != waterRevision) {
+            entries = archive.read().entries
+            widgetRevision = waterRevision
+        }
         val now = LocalDate.now()
+        if (now != today) refreshWidget(getApplication())
         if (date == today) date = now
         today = now
     }
@@ -352,6 +363,19 @@ class Journal(app: Application) : AndroidViewModel(app) {
         profile = value
         archive.write(profile = value)
         refreshWidget(getApplication())
+    }
+
+    // Store both parts together. A canceled setup never changes the diary.
+    internal fun applyPlan(value: Profile, startingKg: Double?) {
+        val latest = entries.firstOrNull { it.kind == Kind.Weight }
+        val rows = if (startingKg != null && startingKg != latest?.amount)
+            listOf(Entry(Kind.Weight, today, amount = startingKg)) else emptyList()
+        archive.write(change = rows, profile = value)
+        profile = value
+        if (rows.isNotEmpty()) entries = (rows + entries).sortedWith(diaryOrder)
+        refreshWidget(getApplication())
+        done()
+        message("Your plan is ready")
     }
 
     fun commit(rows: List<Entry>, remove: List<Entry> = emptyList()) {
@@ -363,7 +387,7 @@ class Journal(app: Application) : AndroidViewModel(app) {
         entries = (rows + entries.filter { it.id !in ids }).sortedWith(diaryOrder)
         (rows + remove).forEach { drafts.remove(it.id) }
         if ((rows + remove).any { it.kind == Kind.Fast }) updateFastAlarm(getApplication(), fast)
-        if ((rows + remove).any { it.kind in listOf(Kind.Meal, Kind.Water) })
+        if ((rows + remove).any { it.kind in listOf(Kind.Meal, Kind.Water, Kind.Photo, Kind.Workout, Kind.Weight, Kind.Fast) })
             refreshWidget(getApplication())
     }
 
@@ -421,13 +445,7 @@ class Journal(app: Application) : AndroidViewModel(app) {
             Kind.Meal,
             date,
             label = "",
-            group =
-                when (LocalTime.now().hour) {
-                    in 5..10 -> "Breakfast"
-                    in 11..15 -> "Lunch"
-                    in 16..21 -> "Dinner"
-                    else -> "Snack"
-                },
+            group = mealPeriod(LocalTime.now().hour),
         )
 
     fun edit(row: Entry) {
@@ -507,6 +525,9 @@ class Journal(app: Application) : AndroidViewModel(app) {
                     reminder = profile.reminder,
                     alerts = profile.alerts,
                     alertDays = profile.alertDays,
+                    reminderTypes = profile.reminderTypes,
+                    quietStart = profile.quietStart,
+                    quietEnd = profile.quietEnd,
                 )
             )
         restore = null

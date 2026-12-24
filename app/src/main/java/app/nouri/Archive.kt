@@ -149,11 +149,26 @@ fun Profile.encode() =
         put("targetWeight", targetWeight)
         put("alerts", JSONArray(alerts))
         put("alertDays", JSONArray(alertDays))
+        put("reminderTypes", JSONObject().apply {
+            reminderTypes.forEach { (at, type) -> put(at.toString(), type.name) }
+        })
+        put("quietStart", quietStart)
+        put("quietEnd", quietEnd)
         put("reducedMotion", reducedMotion)
         put("productFields", JSONArray(productFields))
         put("flexDays", JSONArray(flexDays.sorted().map { it.toString() }))
         put("cuisine", cuisine)
         put("personalized", personalized)
+        plan?.let { inputs ->
+            put("plan", JSONObject().apply {
+                put("goal", inputs.goal.name)
+                put("age", inputs.age)
+                put("sex", inputs.sex.name)
+                put("cm", inputs.cm)
+                put("activity", inputs.activity.name)
+                put("pace", inputs.pace.name)
+            })
+        }
     }
 
 fun decodeProfile(j: JSONObject): Profile {
@@ -171,7 +186,7 @@ fun decodeProfile(j: JSONObject): Profile {
     return Profile(
         j.optString("name"),
         defaults.goals.mapIndexed { i, v -> goals.getOrElse(i) { v } },
-        j.optInt("accent", defaults.accent).coerceIn(swatches.indices),
+        j.optInt("accent", defaults.accent).takeIf { it in swatches.indices } ?: defaults.accent,
         j.optString("mode", "Dark"),
         j.optBoolean("lb"),
         j.optBoolean("oz"),
@@ -211,6 +226,26 @@ fun decodeProfile(j: JSONObject): Profile {
             .orEmpty(),
         cuisine = j.optString("cuisine").takeIf { it in cuisines } ?: "Worldwide",
         personalized = j.optBoolean("personalized"),
+        reminderTypes = buildMap {
+            val types = j.optJSONObject("reminderTypes")
+            for (at in ints("alerts").filter { it in 0..1439 }.distinct().take(8)) {
+                ReminderType.entries.find { it.name == types?.optString(at.toString()) }?.let { put(at, it) }
+            }
+        },
+        quietStart = j.optInt("quietStart", -1).takeIf { it in 0..1439 } ?: -1,
+        quietEnd = j.optInt("quietEnd", -1).takeIf { it in 0..1439 } ?: -1,
+        plan = j.optJSONObject("plan")?.let { plan ->
+            runCatching {
+                PlanInputs(
+                    PlanGoal.valueOf(plan.getString("goal")),
+                    plan.getInt("age"),
+                    PlanSex.valueOf(plan.getString("sex")),
+                    plan.getDouble("cm"),
+                    PlanActivity.valueOf(plan.getString("activity")),
+                    PlanPace.valueOf(plan.getString("pace")),
+                ).takeIf { it.supported }
+            }.getOrNull()
+        },
     )
 }
 
@@ -223,11 +258,14 @@ data class Snapshot(
 
 class Archive(private val context: Context) {
     private val prefs = context.getSharedPreferences("nouri-1", Context.MODE_PRIVATE)
+    internal val hasProfile get() = prefs.contains("settings")
     val images = File(context.filesDir, "meals").apply { mkdirs() }
 
+    internal fun readProfile(): Profile =
+        prefs.getString("settings", null)?.let { decodeProfile(JSONObject(it)) } ?: Profile()
+
     fun read(): Snapshot {
-        val profile =
-            prefs.getString("settings", null)?.let { decodeProfile(JSONObject(it)) } ?: Profile()
+        val profile = readProfile()
         val rows =
             prefs.all
                 .filterKeys { it.startsWith("row:") }

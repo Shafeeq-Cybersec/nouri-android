@@ -77,8 +77,8 @@ android {
         manifestPlaceholders = [appLabel: 'Nouri']
         minSdk = 28
         targetSdk = 36
-        versionCode = 30
-        versionName '0.21.0'
+        versionCode = 41
+        versionName '0.22.0'
         // A registered Meta app ID enables the direct Instagram Story composer.
         def metaId = providers.gradleProperty('nouriMetaAppId').orElse('').get()
         if (metaId && !(metaId ==~ /[1-9][0-9]{4,24}/)) throw new GradleException('Invalid nouriMetaAppId')
@@ -89,6 +89,7 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures {
+        buildConfig = true
         compose = true
         resValues = true
     }

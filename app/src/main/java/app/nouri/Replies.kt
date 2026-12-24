@@ -36,8 +36,9 @@ private val productKeys =
         Metric.Omega3 to "omega-3-fat",
     )
 
-fun productNutrition(facts: JSONObject, present: MutableSet<Int>? = null) = nutrientVector { m ->
-    val n = facts.optDouble(productKeys.getValue(m) + "_100g", Double.NaN)
+fun productNutrition(facts: JSONObject, present: MutableSet<Int>? = null, allowMissingEnergy: Boolean = false) = nutrientVector { m ->
+    val raw = facts.optDouble(productKeys.getValue(m) + "_100g", Double.NaN)
+    val n = if (m == Metric.Energy && raw.isNaN()) facts.optDouble("energy-kj_100g", Double.NaN) / 4.184 else raw
     val factor =
         when (m.unit) {
             "mg" -> 1000.0
@@ -45,7 +46,7 @@ fun productNutrition(facts: JSONObject, present: MutableSet<Int>? = null) = nutr
             else -> 1.0
         }
     (n * factor).takeIf { it in 0.0..999999.0 }?.also { present?.add(m.ordinal) }
-        ?: if (m == Metric.Energy) throw UserIssue("Calories are missing. Enter the label details.")
+        ?: if (m == Metric.Energy && !allowMissingEnergy) throw UserIssue("Calories are missing. Enter the label details.")
         else 0.0
 }
 

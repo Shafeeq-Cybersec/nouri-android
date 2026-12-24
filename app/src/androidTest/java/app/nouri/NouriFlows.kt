@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelProvider
@@ -560,7 +560,9 @@ class NouriFlows {
     fun geminiRetryKeepsContractAndCoach() {
         fresh()
         ui.waitUntil(10000) { !book.connectionBusy }
-        val gemini = ModelSession(Provider.Gemini, Provider.Gemini.endpoint, "gemini-helium", "fake-scanner")
+        val gemini = ModelSession(Provider.Gemini, Provider.Gemini.endpoint, Provider.Gemini.models.first(), "fake-scanner")
+        assertEquals("gemini-3.5-flash-lite", gemini.model)
+        assertTrue(GeminiMeal.endpoint(gemini, true).endsWith("/gemini-3.5-flash-lite:streamGenerateContent?alt=sse"))
         val groq = ModelSession(Provider.Groq, Provider.Groq.endpoint, Provider.Groq.models.first(), "fake-coach")
         val attempts = mutableListOf<org.json.JSONObject>()
         ui.runOnIdle {
@@ -587,8 +589,11 @@ class NouriFlows {
         }
         assertSame(groq, book.connection)
         assertTrue(book.dayRows.isEmpty())
-        val alternative = GeminiMeal.body("gemini-4-neon", "test", "dummy")
-        assertEquals("low", alternative.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
+        fun thinking(body: org.json.JSONObject) =
+            body.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel")
+        assertEquals("minimal", thinking(attempts.first()))
+        assertEquals("minimal", thinking(GeminiMeal.body("gemini-3.6-flash", "test", "dummy")))
+        assertEquals("low", thinking(GeminiMeal.body("gemini-3.8-flash", "test", "dummy")))
         val unclear = """{"name":"Unclear","items":[]}"""
         assertTrue(runCatching { MealVision.parse(unclear) }.exceptionOrNull() is UnclearMeal)
     }
@@ -1207,6 +1212,23 @@ class NouriFlows {
     }
 
     @Test
+    fun latestSearchWins() {
+        fresh()
+        tag("logFood").performClick()
+        tag("foodSearch").performClick()
+        listOf("2 bananas", "rice", "ban", "150 g rice", "2 bananas").forEach {
+            tag("foodSearch").performTextReplacement(it)
+        }
+        ui.waitUntil(15000) { ui.onAllNodesWithText("210").fetchSemanticsNodes().isNotEmpty() }
+        tag("bestAdd").performClick()
+        ui.runOnIdle {
+            val row = book.dayRows.single()
+            assertEquals(236.0, row.grams, .0001)
+            assertEquals(210.04, row.nutrient(Metric.Energy), .0001)
+        }
+    }
+
+    @Test
     fun quantitySearchAndDiary() {
         fresh()
         snapshot("Empty")
@@ -1374,18 +1396,286 @@ class NouriFlows {
         text("Undo").performClick()
         ui.runOnIdle {
             assertFalse(book.entries.any {it.label=="Masala dosa"})
-            book.open(Panel.Personalize,text="welcome")
+            book.open(Panel.Personalize)
         }
         text("Build a protein habit").performClick()
-        snapshot("Welcome")
+        snapshot("Preferences")
         tag("Cuisine").performClick()
         text("South Indian").performClick()
-        text("Continue").performScrollTo().performClick()
+        text("Save preferences").performScrollTo().performClick()
         ui.runOnIdle {
             val stored=Archive(ui.activity).read().profile
             assertEquals("South Indian",stored.cuisine)
             assertTrue(stored.personalized)
         }
+    }
+
+    private fun startPlan(profile: Profile = Profile(), welcome: Boolean = true) {
+        fresh()
+        ui.runOnIdle {
+            book.configure(profile)
+            book.open(Panel.Onboarding, text = if (welcome) "welcome" else "")
+        }
+    }
+
+    private fun planNext() {
+        tag("planNext").assertIsEnabled().performClick()
+        ui.waitForIdle()
+    }
+
+    @Test
+    fun planAtNineteen() {
+        startPlan(Profile(reducedMotion = true))
+        planNext()
+        open("Lose weight")
+        planNext()
+        tag("planAgeInput").performTextReplacement("18")
+        tag("planNext").assertIsNotEnabled()
+        tag("planAgeInput").performTextReplacement("19")
+        planNext()
+        open("Female")
+        planNext()
+        planNext() // 170 cm
+        planNext() // 70 kg
+        text("Skip goal weight").performClick()
+        open("Lightly active")
+        planNext()
+        open("Gentle")
+        planNext()
+        planNext()
+        planNext()
+        text("2,260").assertIsDisplayed()
+        planNext()
+        val saved = book.archive.read().profile
+        assertEquals(19, saved.plan?.age)
+        assertEquals(2260.0, saved.goal(Metric.Energy), .001)
+        assertEquals(113.0, saved.goal(Metric.Protein), .001)
+        assertEquals(283.0, saved.goal(Metric.Carbs), .001)
+        assertEquals(75.0, saved.goal(Metric.Fat), .001)
+        assertEquals(1750.0, saved.goal(Metric.Water), .001)
+        tag("tab3").performClick()
+        open("Personalized plan")
+        planNext()
+        tag("planAgeInput").assertTextContains("19")
+    }
+
+    @Test
+    fun personalizedPlan() {
+        startPlan()
+        snapshot("Welcome")
+        planNext()
+        open("Lose weight")
+        snapshot("Goal")
+        planNext()
+        tag("planAgeInput").performTextReplacement("17")
+        tag("planNext").assertIsNotEnabled()
+        tag("planAgeInput").performTextReplacement("30")
+        planNext()
+        open("Female")
+        snapshot("Sex")
+        planNext()
+        text("ft / in").performClick()
+        text("cm").performClick()
+        snapshot("Height")
+        planNext()
+        tag("planRuler").performTouchInput { swipeLeft() }
+        tag("planValue").performClick()
+        tag("planNumber").performTextReplacement("70")
+        text("Done").performClick()
+        snapshot("Weight")
+        planNext()
+        tag("planNext").assertIsNotEnabled()
+        tag("planValue").performClick()
+        tag("planNumber").performTextReplacement("72")
+        text("Done").performClick()
+        tag("planNext").assertIsNotEnabled()
+        tag("planValue").performClick()
+        tag("planNumber").performTextReplacement("65")
+        text("Done").performClick()
+        planNext()
+        open("Lightly active")
+        snapshot("Activity")
+        planNext()
+        open("Gentle")
+        planNext()
+        tag("Cuisine").performClick()
+        text("South Indian").performClick()
+        tag("planFlags").performTextReplacement("soy, beef")
+        planNext()
+        open("I don’t drink enough")
+        planNext()
+        text("Your plan is ready").assertIsDisplayed()
+        snapshot("Plan")
+        assertFalse(book.profile.personalized)
+        assertTrue(book.entries.isEmpty())
+        open("Edit targets")
+        tag("planEditEnergy").performScrollTo().performTextReplacement("15")
+        tag("planNext").assertIsNotEnabled()
+        tag("planEditEnergy").performTextReplacement("2125")
+        planNext()
+        ui.runOnIdle {
+            val saved = book.archive.read()
+            assertEquals(book.profile, saved.profile)
+            assertEquals(2125.0, saved.profile.goal(Metric.Energy), .01)
+            assertEquals(1750.0, saved.profile.goal(Metric.Water), .01)
+            assertEquals(65.0, saved.profile.targetWeight, .01)
+            assertEquals("South Indian", saved.profile.cuisine)
+            assertEquals("soy, beef", saved.profile.allergies)
+            assertEquals("Water goal", saved.profile.challenge)
+            assertEquals(PlanGoal.Lose, saved.profile.plan?.goal)
+            assertEquals(Kind.Weight, saved.entries.single().kind)
+            assertEquals(70.0, saved.entries.single().amount, .001)
+            assertNull(book.route)
+        }
+        snapshot("PlanToday")
+        val storage = book.archive
+        val uri = Uri.fromFile(File(ui.activity.cacheDir, "plan-round-trip.zip"))
+        val saved = storage.read()
+        storage.backup(uri, saved)
+        assertEquals(saved, storage.unpack(uri))
+        tag("tab3").performClick()
+        open("Personalized plan")
+        open("Forget saved answers")
+        text("Forget answers").performClick()
+        assertEquals(saved.copy(profile = saved.profile.copy(plan = null)), storage.read())
+    }
+
+    @Test
+    fun manualPlanAndCancel() {
+        val original = Profile(configured = true, targetWeight = 71.0, name = "Sam",
+            style = "Light", reducedMotion = true, pounds = true, ounces = true)
+        startPlan(original, false)
+        open("Gain weight")
+        snapshot("LightGoal")
+        planNext()
+        text("Continue without estimates").performClick()
+        tag("planFood").assertExists()
+        ui.onNodeWithContentDescription("Previous question").performClick()
+        tag("planAge").assertExists()
+        text("Cancel").performClick()
+        assertEquals(original, book.archive.read().profile)
+        startPlan(original)
+        text("Skip").performClick()
+        assertEquals(original.copy(personalized = true), book.archive.read().profile)
+        startPlan(original, false)
+        open("Just track my meals")
+        planNext()
+        tag("planFood").assertExists()
+        planNext()
+        planNext()
+        planNext()
+        assertEquals(original.copy(personalized = true), book.archive.read().profile)
+        assertTrue(book.entries.isEmpty())
+    }
+
+    @Test
+    fun backDoesNotSkipSetup() {
+        fun back() {
+            ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+            ui.waitForIdle()
+        }
+        val original = Profile(reducedMotion = true)
+        startPlan(original)
+        planNext()
+        open("Maintain weight")
+        planNext()
+        tag("planAgeInput").performTextReplacement("29")
+        back()
+        tag("planGoal").assertExists()
+        planNext()
+        tag("planAgeInput").assertTextContains("29")
+        back()
+        back()
+        text("Get started").assertIsDisplayed()
+        ui.runOnIdle {
+            assertFalse(ui.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+            assertEquals(original, book.archive.read().profile)
+        }
+        text("Skip").performClick()
+        val skipped = original.copy(personalized = true)
+        assertEquals(skipped, book.archive.read().profile)
+        tag("tab3").performClick()
+        open("Personalized plan")
+        text("Get started").assertIsDisplayed()
+        planNext()
+        back()
+        text("Get started").assertIsDisplayed()
+        back()
+        text("Personalized plan").assertExists()
+        assertEquals(skipped, book.archive.read().profile)
+    }
+
+    @Test
+    fun imperialPlanAndRevisit() {
+        startPlan(Profile(style = "Light", pounds = true, ounces = true, reducedMotion = true), false)
+        planNext()
+        open("Gain weight")
+        planNext()
+        tag("planAgeInput").performTextReplacement("32")
+        planNext()
+        open("Male")
+        planNext()
+        tag("planValue").performClick()
+        tag("planFeet").performTextReplacement("5")
+        tag("planNumber").performTextReplacement("12")
+        text("Done").assertIsNotEnabled()
+        tag("planNumber").performTextReplacement("10")
+        text("Done").performClick()
+        snapshot("Imperial")
+        planNext()
+        tag("planValue").performClick()
+        tag("planNumber").performTextReplacement("160")
+        text("Done").performClick()
+        planNext()
+        text("Skip goal weight").performClick()
+        open("Active")
+        planNext()
+        open("Steady")
+        planNext()
+        tag("Diet").performScrollTo().performClick()
+        text("Vegetarian").performClick()
+        snapshot("Food")
+        planNext()
+        planNext()
+        snapshot("LightPlan")
+        planNext()
+        val saved = book.archive.read()
+        assertEquals(177.8, saved.profile.plan!!.cm, .0001)
+        assertEquals(PlanPace.Steady, saved.profile.plan.pace)
+        assertTrue("chicken" in saved.profile.allergies)
+        assertEquals(0.0, saved.profile.targetWeight, .0001)
+        assertEquals(72.5748, saved.entries.single().amount, .001)
+        tag("tab3").performClick()
+        open("Personalized plan")
+        repeat(5) { planNext() }
+        text("Skip goal weight").performClick()
+        repeat(5) { planNext() }
+        assertEquals(saved, book.archive.read())
+    }
+
+    @Test
+    fun accessibleJournalSetup() {
+        startPlan(Profile(reducedMotion = true))
+        ui.runOnIdle {
+            val store = book
+            ui.activity.setContent {
+                val pixels = LocalDensity.current.density
+                CompositionLocalProvider(LocalJournal provides store, LocalDensity provides Density(pixels, 1.45f)) {
+                    Prism { NouriApp() }
+                }
+            }
+        }
+        tag("planNext").assertIsDisplayed()
+        snapshot("LargeWelcome")
+        planNext()
+        open("Just track my meals")
+        planNext()
+        planNext()
+        open("I forget to log")
+        planNext()
+        planNext()
+        assertEquals(3, book.profile.targetDays)
+        assertNull(book.profile.plan)
     }
 
     @Test
@@ -1610,6 +1900,22 @@ class NouriFlows {
     }
 
     @Test
+    fun oceanBlueDefaultAndSavedAccents() {
+        val profile = Profile()
+        assertEquals(20, swatches.distinct().size)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF7FCCFF), swatches[profile.accent])
+        val settings = profile.encode()
+        settings.remove("accent")
+        assertEquals(profile.accent, decodeProfile(settings).accent)
+        for (index in listOf(-1, swatches.size)) {
+            assertEquals(profile.accent, decodeProfile(settings.put("accent", index)).accent)
+        }
+        for (index in swatches.indices) {
+            assertEquals(index, decodeProfile(profile.copy(accent = index).encode()).accent)
+        }
+    }
+
+    @Test
     fun coachAppearance() {
         fresh()
         tag("tab2").performClick()
@@ -1685,32 +1991,72 @@ class NouriFlows {
     }
 
     @Test
+    fun geminiSavedConnections() {
+        val endpoint = Provider.Gemini.endpoint
+        val previous = org.json.JSONObject().put("provider", "Gemini").put("endpoint", endpoint)
+            .put("model", "gemini-helium").put("token", "synthetic-test-key")
+        val legacy = Connections.decode(previous.toString().toByteArray())
+        assertEquals("gemini-3.5-flash-lite", legacy[ModelUse.Coach]?.model)
+        assertSame(legacy[ModelUse.Scan], legacy[ModelUse.Coach])
+        val paired = org.json.JSONObject().put("version", 2).put("coach", "").put("scan", "Gemini")
+            .put("connections", org.json.JSONArray().put(previous))
+        for (model in listOf("gemini-helium", "gemini-4-neon", "gemini-4-carbon", "gemini-flash-latest")) {
+            previous.put("model", model)
+            val loaded = Connections.decode(paired.toString().toByteArray())
+            assertEquals("gemini-3.5-flash-lite", loaded[ModelUse.Scan]?.model)
+            assertEquals("synthetic-test-key", loaded[ModelUse.Scan]?.token)
+            assertNull(loaded[ModelUse.Coach])
+            assertEquals("gemini-3.5-flash-lite", Connections.decode(loaded.encode())[ModelUse.Scan]?.model)
+        }
+        for (id in listOf("gemini-3.6-flash", "gemini-3.8-flash", "my-custom-model", "gemini-4-neon")) {
+            val chosen = ModelSession(Provider.Gemini, endpoint, id, "fixture")
+            val saved = Connections().with(chosen, true, false)
+            assertEquals(id, Connections.decode(saved.encode())[ModelUse.Coach]?.model)
+        }
+        previous.put("provider", "Custom").put("model", "gemini-helium")
+        assertEquals("gemini-helium", Connections.decode(previous.toString().toByteArray())[ModelUse.Coach]?.model)
+    }
+
+    @Test
     fun geminiAndOldModelChoices() {
         fresh()
         fun restored(endpoint: String, old: String) =
             decodeProfile(Profile(model = old, endpoint = endpoint).encode()).model
-        assertEquals("gemini-helium", restored(Provider.Gemini.endpoint, "gemini-2.5-flash"))
-        assertEquals("gemini-4-neon", restored(Provider.Gemini.endpoint, "gemini-2.5-pro"))
+        assertEquals("gemini-3.5-flash-lite", restored(Provider.Gemini.endpoint, "gemini-2.5-flash"))
+        assertEquals("gemini-3.5-flash-lite", restored(Provider.Gemini.endpoint, "gemini-2.5-pro"))
+        assertEquals("gemini-3.5-flash-lite", restored(Provider.Gemini.endpoint, "gemini-helium"))
         assertEquals("gpt-6-luna", restored(Provider.OpenAI.endpoint, "gpt-4o-mini"))
         assertEquals("gpt-4.1", restored("https://example.org/v1/chat/completions", "gpt-4.1"))
         assertEquals("custom", restored(Provider.Gemini.endpoint, "custom"))
+        val sent = mutableListOf<String>()
         ui.runOnIdle {
             book.modelTransport = ModelTransport { session, body, _ ->
                 assertEquals(Provider.Gemini, session.provider)
-                assertEquals("gemini-4-carbon", body.getString("model"))
+                assertEquals(session.model, body.getString("model"))
+                sent.add(body.getString("model"))
                 assertFalse(body.toString().contains("key-test"))
                 "OK"
             }
             book.open(Panel.Assistant)
         }
         tag("providerGemini").performScrollTo().performClick()
-        text("gemini-helium").assertExists()
-        tag("models").performScrollTo().performClick()
-        text("gemini-4-neon").assertExists()
-        text("gemini-4-carbon").performClick()
+        text("gemini-3.5-flash-lite").assertExists()
+        tag("geminiLimits").assertExists()
+        snapshot("GeminiDefault")
         tag("apiKey").performTextReplacement("key-test")
+        assertTrue(sent.isEmpty())
         tag("testConnection").performScrollTo().performClick()
         ui.waitUntil(5000) { ui.onAllNodesWithText("Verified").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf("gemini-3.5-flash-lite"), sent)
+        tag("models").performScrollTo().performClick()
+        text("gemini-helium").assertDoesNotExist()
+        text("gemini-4-neon").assertDoesNotExist()
+        text("gemini-4-carbon").assertDoesNotExist()
+        text("gemini-3.6-flash").assertExists()
+        text("gemini-3.8-flash").performClick()
+        tag("testConnection").performScrollTo().performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithText("Verified").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf("gemini-3.5-flash-lite", "gemini-3.8-flash"), sent)
         open("Stay offline")
     }
 
@@ -2393,8 +2739,15 @@ class NouriFlows {
             .performScrollTo()
             .assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.OnClick)
-        open("Continue")
-        open("Continue")
+        // Both steps have the same button label. Verify the page transition
+        // independently of the keyboard and bottom sheet's moving bounds.
+        for (step in 2..3) {
+            text("Continue").performScrollTo().assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            ui.waitUntil(5000) {
+                ui.onAllNodesWithText("Step $step of 3").fetchSemanticsNodes().size == 1
+            }
+        }
         open("Save my plan")
         ui.runOnIdle {
             assertEquals("Water goal", book.profile.challenge)
@@ -2402,7 +2755,8 @@ class NouriFlows {
             book.notice = null
             book.select(1)
         }
-        open("Review")
+        open("Weekly review")
+        ui.runOnIdle { assertEquals(Panel.Review, book.route?.panel) }
         open("Save challenge")
         ui.runOnIdle { assertEquals("Water goal", Archive(ui.activity).read().profile.challenge) }
     }
@@ -2704,10 +3058,581 @@ data: {"choices":[{"delta":{"content":"world"}}]}
     }
 
     @Test
+    fun rhythmGallery() {
+        sample()
+        val original = ui.activity.intent
+        ui.runOnIdle {
+            book.commit(listOf(1L, 2L, 4L, 5L).map { Entry(Kind.Meal, book.today.minusDays(it)) })
+            book.select(3)
+        }
+        open("Home screen widgets")
+        snapshot("WidgetsMedium")
+        open("Small")
+        snapshot("WidgetsSmall")
+        open("Large")
+        snapshot("WidgetsLarge")
+        open("Medium")
+        ui.runOnIdle { book.configure(book.profile.copy(style = "Light")) }
+        snapshot("WidgetsDay")
+        ui.onNode(hasContentDescription("Talk to Coach", substring = true)).performScrollTo()
+        snapshot("Weekly")
+        ui.runOnIdle {
+            val ctx = ui.activity
+            val p = book.profile
+            val view = widgetSummary(ctx, WaterTile::class.java, p, book.entries)
+                .apply(ctx, android.widget.FrameLayout(ctx))
+            assertTrue(view.performClick())
+        }
+        ui.waitUntil(5000) { book.archive.read().entries.value(Metric.Water) == 1500.0 }
+        ui.runOnIdle {
+            book.refresh()
+            assertEquals(1500.0, book.dayRows.value(Metric.Water), .001)
+            val ctx = ui.activity
+            val view = widgetSummary(ctx, WaterTile::class.java, book.profile, book.entries, 120f, 120f)
+                .apply(ctx, android.widget.FrameLayout(ctx))
+            assertTrue(view.contentDescription.contains("1500 / 2000 ml"))
+            assertTrue(widgetSummary(ctx, RhythmTile::class.java, book.profile, book.entries)
+                .apply(ctx, android.widget.FrameLayout(ctx)).performClick())
+        }
+        ui.waitUntil(5000) { book.tab == 1 }
+        // ActivityScenario matches the launcher intent when it closes the activity.
+        ui.runOnIdle { ui.activity.intent = original }
+    }
+
+    @Test
+    fun boundWaterWidget() {
+        sample()
+        val ctx = ui.activity
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val manager = android.appwidget.AppWidgetManager.getInstance(ctx)
+        lateinit var host: android.appwidget.AppWidgetHost
+        lateinit var view: android.appwidget.AppWidgetHostView
+        val ready = ui.runOnIdle {
+            host = android.appwidget.AppWidgetHost(ctx, 913)
+            val id = host.allocateAppWidgetId()
+            if (!manager.bindAppWidgetIdIfAllowed(id, android.content.ComponentName(ctx, WaterTile::class.java))) {
+                host.deleteHost()
+                false
+            } else {
+                host.startListening()
+                view = host.createView(ctx, id, manager.getAppWidgetInfo(id))
+                manager.updateAppWidgetOptions(id, android.os.Bundle().apply {
+                    putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150)
+                    putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160)
+                })
+                refreshWidget(ctx)
+                true
+            }
+        }
+        org.junit.Assume.assumeTrue("Run on disposable emulator with appwidget grantbind", ready)
+        fun summary() = view.findViewById<android.view.View>(R.id.shell)?.contentDescription?.toString().orEmpty()
+        try {
+            ui.waitUntil(5000) { summary().contains("1250 / 2000 ml") }
+            ui.runOnIdle { assertTrue(view.findViewById<android.view.View>(R.id.shell).performClick()) }
+            ui.waitUntil(5000) { summary().contains("1500 / 2000 ml") }
+            ui.runOnIdle {
+                book.refresh()
+                book.changeWater(500.0)
+            }
+            ui.waitUntil(5000) { summary().contains("2000 / 2000 ml") }
+        } finally {
+            ui.runOnIdle { host.stopListening(); host.deleteHost() }
+        }
+    }
+
+    @Test
+    fun rhythmAlerts() {
+        fresh()
+        val ctx = ui.activity
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val p = Profile(alerts = listOf(480, 750, 1080), reminderTypes = mapOf(
+            480 to ReminderType.Water, 750 to ReminderType.Meal, 1080 to ReminderType.Workout),
+            quietStart = 1320, quietEnd = 420)
+        assertEquals(p, decodeProfile(p.encode()))
+        ui.runOnIdle {
+            book.configure(p)
+            book.select(3)
+        }
+        open("Reminders")
+        snapshot("Reminders")
+        open("Save reminders")
+        ui.waitUntil(5000) { book.route == null }
+        ui.runOnIdle {
+            assertEquals(p, book.profile)
+            val minute = 750
+            val live = p.copy(quietStart = -1, quietEnd = -1)
+            book.configure(live)
+            val receiver = CheckIn()
+            val alarm = android.content.Intent("app.nouri.REMIND").putExtra("minute", minute)
+                .putExtra("due", System.currentTimeMillis() - 1000)
+            ctx.getSharedPreferences("nudge.schedule", 0).edit()
+                .putLong("app.nouri.REMIND", alarm.getLongExtra("due", 0)).apply()
+            ctx.getSharedPreferences("nudge.history", 0).edit().clear().apply()
+            receiver.onReceive(ctx, alarm)
+        }
+        val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+        ui.waitUntil(5000) { manager.activeNotifications.any { it.id == 19 } }
+        val notice = manager.activeNotifications.first { it.id == 19 }.notification
+        assertEquals("Lunch check-in", notice.extras.getCharSequence(android.app.Notification.EXTRA_TITLE))
+        if (java.time.LocalTime.now().hour != 23 || java.time.LocalTime.now().minute < 45) {
+            assertEquals("Snooze 15 min", notice.actions.single().title)
+            notice.actions.single().actionIntent.send()
+            ui.waitUntil(5000) { manager.activeNotifications.none { it.id == 19 } }
+        }
+        ui.runOnIdle {
+            book.commit(listOf(Entry(Kind.Meal, group = "Lunch")))
+            val due = System.currentTimeMillis() - 1000
+            ctx.getSharedPreferences("nudge.schedule", 0).edit().putLong("app.nouri.LATER", due).apply()
+            CheckIn().onReceive(ctx, android.content.Intent("app.nouri.LATER").putExtra("minute", 750)
+                .putExtra("due", due))
+            assertTrue(manager.activeNotifications.none { it.id == 19 })
+            book.configure(Profile())
+            scheduleCheckIn(ctx, book.profile, reset = true)
+        }
+    }
+
+    @Test
+    fun releasePreview() {
+        sample()
+        val ctx = ui.activity
+        val originalIntent = ctx.intent
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val prefs = ctx.releasePrefs()
+        prefs.edit().clear().apply()
+        ui.runOnIdle { book.select(3) }
+        open("App updates")
+        snapshot("Updates")
+        open("Preview update")
+        text("Update now").assertExists()
+        snapshot("UpdatePreview")
+        open("Update now")
+        ui.runOnIdle {
+            assertEquals("Preview complete. Nothing was downloaded.", book.notice?.text)
+            book.notice = null
+        }
+        open("Send test notification")
+        val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+        ui.waitUntil(5000) { manager.activeNotifications.any { it.id == RELEASE_ID + 1 } }
+        assertFalse(prefs.getBoolean("alerts", false))
+        val notice = manager.activeNotifications.first { it.id == RELEASE_ID + 1 }.notification
+        ui.runOnIdle { book.select(0) }
+        notice.contentIntent.send()
+        ui.waitUntil(5000) { book.route?.text == SHOW_SAMPLE }
+        ui.runOnIdle { ctx.intent = originalIntent }
+        open("Remind me later")
+        assertNull(prefs.getString("available", null))
+        ui.runOnIdle { book.configure(book.profile.copy(style = "Light", reducedMotion = true)) }
+        open("What’s new in this version")
+        snapshot("WhatsNew")
+        open("Got it")
+        manager.cancel(RELEASE_ID + 1)
+    }
+
+    @Test
+    fun simulatedRelease() {
+        fresh()
+        val ctx = ui.activity
+        val originalIntent = ctx.intent
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val prefs = ctx.releasePrefs()
+        prefs.edit().clear().putBoolean("alerts", true).apply()
+        val original = """{"draft":false,"prerelease":true,"published_at":"2026-12-24",
+            "tag_name":"v0.23.1","body":"- A new sample feature","assets":[{"name":"Nouri.apk",
+            "state":"uploaded","size":1000,"browser_download_url":"https://example.org"}]}"""
+        val item = readReleases("[$original]")!!
+        assertEquals("https://github.com/Shafeeq-Cybersec/nouri-app/releases/download/v0.23.1/Nouri.apk", item.url)
+        for (invalid in listOf(original.replace("false","true"), original.replace("uploaded","new"),
+            original.replace("0.23.1","0.22.0"), original.replace("0.23.1","0.21.2"),
+            original.replace("Nouri.apk","test.apk"))) assertNull(readReleases("[$invalid]"))
+        assertEquals("0.23.1", readReleases("[$original," + original.replace("0.23.1","0.23.0") + "]")?.version)
+        kotlinx.coroutines.runBlocking {
+            assertEquals(item, checkRelease(ctx) { item })
+            assertEquals(item, checkRelease(ctx) { error("daily cache bypass") })
+        }
+        val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+        ui.waitUntil(5000) { manager.activeNotifications.any { it.id == RELEASE_ID } }
+        val notice = manager.activeNotifications.first { it.id == RELEASE_ID }.notification
+        assertEquals(item.version, prefs.getString("notified", null))
+        notice.contentIntent.send()
+        ui.waitUntil(5000) { book.route?.text == SHOW_UPDATE }
+        ui.runOnIdle { ctx.intent = originalIntent }
+        text("A new sample feature").assertExists()
+        open("Remind me later")
+        assertNull(prefs.cachedRelease())
+        assertEquals(item, prefs.cachedRelease(System.currentTimeMillis() + DAY_MS + 100))
+        assertEquals(item, prefs.cachedRelease(includeDeferred = true))
+        prefs.edit().putBoolean("auto", false).apply()
+        kotlinx.coroutines.runBlocking {
+            assertNull(checkRelease(ctx) { error("disabled") })
+            assertNull(checkRelease(ctx, manual = true) { null })
+        }
+        assertNull(prefs.cachedRelease(includeDeferred = true))
+        prefs.edit().clear().apply()
+    }
+
+    private fun journeySamples() = listOf(77.9,77.7,77.8,77.2,77.4,76.9,76.7,76.8,76.1,76.3,76.0)
+        .mapIndexed { i, value -> Entry(Kind.Weight, book.today.minusDays(10L - i), amount = value) }
+
+    @Test
+    fun signatureGallery() {
+        sample()
+        val ctx = ui.activity
+        check(ctx.packageName == "app.nouri.checks.preview")
+        ui.runOnIdle {
+            WidgetTheme.Auto.save(ctx)
+            book.configure(book.profile.copy(targetWeight = 72.0))
+            book.commit(journeySamples() + Entry(Kind.Fast, group = "16", started = System.currentTimeMillis() - 21400000L))
+            book.select(3)
+        }
+        open("Home screen widgets")
+        open("Ocean")
+        assertEquals(WidgetTheme.Ocean, WidgetTheme.read(ctx))
+        open("Large")
+        snapshot("BalanceOcean")
+        ui.onNode(hasContentDescription("Open timer", substring = true)).performScrollTo()
+        snapshot("CaptureOcean")
+        ui.onNode(hasContentDescription("Log weight", substring = true)).performScrollTo()
+        snapshot("JourneyOcean")
+        open("Small")
+        open("Midnight")
+        snapshot("BalanceSmall")
+        open("Medium")
+        open("Glass")
+        snapshot("BalanceGlass")
+        open("Light")
+        snapshot("BalanceLight")
+        open("Auto")
+    }
+
+    @Test
+    fun signatureActions() {
+        sample()
+        val ctx = ui.activity
+        val original = ctx.intent
+        val b = book
+        fun tap(kind: TileKind, id: Int, expect: Panel, width: Float = 320f) {
+            ui.runOnIdle {
+                b.select(0)
+                val widget = widgetSummary(ctx, kind.provider, b.profile, b.entries, width, 162f)
+                val view = widget.apply(ctx, android.widget.FrameLayout(ctx))
+                assertTrue(view.findViewById<android.view.View>(id).performClick())
+            }
+            ui.waitUntil(5500) { b.route?.panel == expect }
+            ui.runOnIdle { ctx.intent = original }
+        }
+        try {
+            tap(TileKind.Balance, R.id.log_meal, Panel.Food)
+            assertEquals("quick", b.route?.text)
+            tap(TileKind.Journey, R.id.shell, Panel.Number)
+            assertEquals(Kind.Weight, b.route?.entry?.kind)
+            tap(TileKind.Fasting, R.id.shell, Panel.Fasting)
+            tap(TileKind.Capture, R.id.enter_meal, Panel.EditMeal, 154f)
+            tap(TileKind.Balance, R.id.food_camera, Panel.MealScan, 154f)
+            ui.runOnIdle { assertNotNull(b.scanner) }
+            Thread.sleep(1450)
+            snapshot("BalanceScanner")
+            tap(TileKind.Capture, R.id.food_camera, Panel.MealScan)
+        } finally { ui.runOnIdle { ctx.intent = original } }
+    }
+
+    private fun syntheticCode(code: String): android.graphics.Bitmap {
+        // Render the public EAN test number, with quiet zones, entirely on the test device.
+        val left = "0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011".split(" ")
+        val right = left.map { seq -> seq.map { if (it == '0') '1' else '0' }.joinToString("") }
+        val parity = "LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL".split(" ")[code[0].digitToInt()]
+        val bits = buildString {
+            append("101")
+            for (i in 1..6) {
+                val digit = code[i].digitToInt()
+                append(if (parity[i - 1] == 'L') left[digit] else right[digit].reversed())
+            }
+            append("01010")
+            for (i in 7..12) append(right[code[i].digitToInt()])
+            append("101")
+        }
+        val bmp = android.graphics.Bitmap.createBitmap(720, 440, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(android.graphics.Color.WHITE)
+        val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK }
+        bits.forEachIndexed { i, bit ->
+            if (bit == '1') c.drawRect(75f + 6*i, 70f, 81f + 6*i, 370f, paint)
+        }
+        return bmp
+    }
+
+    private fun readFrames(bmp: android.graphics.Bitmap, label: Boolean = false): String {
+        val result = mutableListOf<String>()
+        val reader = PacketReader(label, { result.add(it) }, { result.add(it) }, { error("Detector failed") })
+        try {
+            val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bmp, 0)
+            repeat(3) {
+                val latch = java.util.concurrent.CountDownLatch(1)
+                reader.process(image) { latch.countDown() }
+                assertTrue("Detector timed out on frame $it", latch.await(if (label) 60L else 12L, java.util.concurrent.TimeUnit.SECONDS))
+                if (it == 0) assertTrue(result.isEmpty())
+            }
+            return result.single()
+        } finally { reader.close(); bmp.recycle() }
+    }
+
+    @Test
+    fun indianPackets() {
+        fresh()
+        val ctx = ui.activity
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val store = ProductStore(ctx)
+        store.clear()
+        val numbers = "8901491100519 8901491101844 8901491981699 8901719134852 8901719101038 8901058000290 8901233029856 8901058005639 8901719101014".split(' ')
+        val fixtures = numbers.all { File(ctx.cacheDir, "india-$it.json").isFile }
+        for (id in numbers) {
+            val match = readFrames(syntheticCode(id))
+            assertEquals(id, match)
+            if (!fixtures) continue
+            val json = org.json.JSONObject(File(ctx.cacheDir, "india-$id.json").readText())
+            kotlinx.coroutines.runBlocking {
+                val first = store.find(match, Profile()) { json }
+                val next = store.find(id, Profile()) { error("Unexpected network call") }
+                assertFalse(first.cached)
+                assertTrue(next.cached)
+                assertEquals(first.packet, next.packet)
+                val packet = next.packet
+                assertEquals(id, packet.code)
+                assertEquals(id in listOf("8901058000290", "8901719134852"), packet.warning != null)
+                android.util.Log.i("NouriPacketTest", "$id ${packet.name} ${packet.pack} ${packet.warning ?: "OK"}")
+            }
+        }
+        org.junit.Assume.assumeTrue("Copy the public product fixtures into the disposable test cache", fixtures)
+        val b = book
+        fun load(id: String) {
+            ui.runOnIdle { b.open(Panel.Barcode, b.newMeal().copy(code = id)) }
+            ui.waitUntil(7000) { ui.onAllNodesWithText("Saved on device").fetchSemanticsNodes().isNotEmpty() }
+        }
+        load("8901719134852")
+        text("Scan nutrition label").assertExists()
+        text("Add to diary").assertDoesNotExist()
+        snapshot("CheckData")
+        ui.runOnIdle { b.done() }
+        load("8901491981699")
+        text("Add to diary").assertIsNotEnabled()
+        tag("packetAmount").performScrollTo().performTextReplacement("30")
+        text("Add to diary").assertIsEnabled()
+        ui.runOnIdle { b.done(); b.configure(b.profile.copy(style = "Light")) }
+        load("8901491101844")
+        text("50 g pack").assertExists()
+        snapshot("PacketLight")
+        open("Half")
+        text("25 g").assertExists()
+        snapshot("PacketHalf")
+        open("Custom")
+        tag("packetAmount").performScrollTo().performTextReplacement("30")
+        open("Snack")
+        open("Add to diary")
+        ui.runOnIdle {
+            val entry = b.entries.single()
+            assertEquals("Snack",entry.group)
+            assertEquals("8901491101844",entry.code)
+            assertEquals(30.0,entry.grams,.001)
+            assertEquals(161.69455,entry.nutrient(Metric.Energy),.01)
+        }
+        store.clear()
+    }
+
+    @Test
+    fun printedLabelRecognition() {
+        val bmp = android.graphics.Bitmap.createBitmap(720, 485, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(android.graphics.Color.WHITE)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            textSize = 40f
+        }
+        c.drawText("Nutrition per 100 g", 55f, 70f, paint)
+        listOf("Energy" to "420 kcal", "Protein" to "12 g", "Carbohydrate" to "66 g", "Total fat" to "12 g")
+            .forEachIndexed { i, (name, value) ->
+                c.drawText(name, 55f, 150f + i*80, paint)
+                c.drawText(value, 480f, 150f + i*80, paint)
+            }
+        val text = readFrames(bmp, true)
+        val facts = requireNotNull(readNutritionLabel(text)) { text }
+        assertEquals(420.0, facts.values[0], .1)
+        assertEquals(12.0, facts.values[1], .1)
+        assertEquals(66.0, facts.values[2], .1)
+        assertEquals(12.0, facts.values[3], .1)
+    }
+
+    @Test
+    fun automaticKurkure() {
+        org.junit.Assume.assumeTrue(androidx.test.platform.app.InstrumentationRegistry.getArguments()
+            .getString("packetCamera") == "true")
+        fresh()
+        val ctx = ui.activity
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val b = book
+        val original = ctx.intent
+        ProductStore(ctx).clear()
+        try {
+            ui.runOnIdle {
+                widgetSummary(ctx, CaptureTile::class.java, b.profile, b.entries)
+                    .apply(ctx, android.widget.FrameLayout(ctx))
+                    .findViewById<android.view.View>(R.id.scan_code).performClick()
+            }
+            ui.waitUntil(6000) { b.route?.panel == Panel.Barcode }
+            ui.runOnIdle { ctx.intent = original }
+            snapshot("BarcodeCamera")
+            ui.waitUntil(25000) { ui.onAllNodesWithText("Review product").fetchSemanticsNodes().isNotEmpty() }
+            text("8901491100519").assertExists()
+            text("78 g pack").assertExists()
+            Thread.sleep(2000)
+            snapshot("PacketReview")
+            assertTrue(b.entries.isEmpty())
+            open("Half")
+            open("Add to diary")
+            ui.runOnIdle {
+                assertEquals(1, b.entries.size)
+                val entry = b.entries.single()
+                assertEquals(39.0, entry.grams, .001)
+                assertEquals(217.23, entry.nutrients.first(), .01)
+            }
+        } finally { ui.runOnIdle { ctx.intent = original } }
+    }
+
+    @Test
+    fun captureTools() {
+        sample()
+        val ctx = ui.activity
+        val b = book
+        val original = ctx.intent
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        // Intercept system activities on the emulator. No photo or recording is made.
+        val cancel = android.app.Instrumentation.ActivityResult(android.app.Activity.RESULT_CANCELED, null)
+        val actions = listOf(R.id.speak_meal to android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        for ((id, action) in actions) {
+            val monitor = instrumentation.addMonitor(android.content.IntentFilter(action), cancel, true)
+            try {
+                ui.runOnIdle {
+                    b.select(0)
+                    widgetSummary(ctx, CaptureTile::class.java, b.profile, b.entries, 154f, 150f)
+                        .apply(ctx, android.widget.FrameLayout(ctx))
+                        .findViewById<android.view.View>(id).performClick()
+                }
+                ui.waitUntil(6000) { monitor.hits > 0 }
+                ui.runOnIdle {
+                    assertEquals(Panel.Scan, b.route?.panel)
+                    assertEquals("", b.route?.text)
+                }
+            } finally {
+                instrumentation.removeMonitor(monitor)
+                ui.runOnIdle { ctx.intent = original }
+            }
+        }
+    }
+
+    @Test
+    fun liveFastingWidget() {
+        fresh()
+        val ctx = ui.activity
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val manager = android.appwidget.AppWidgetManager.getInstance(ctx)
+        val host = ui.runOnIdle { android.appwidget.AppWidgetHost(ctx, 917) }
+        val fast = Entry(Kind.Fast, group = "16", started = System.currentTimeMillis() - 4_200_000L)
+        val id = host.allocateAppWidgetId()
+        try {
+            org.junit.Assume.assumeTrue(manager.bindAppWidgetIdIfAllowed(id,
+                android.content.ComponentName(ctx, FastingTile::class.java)))
+            val view = ui.runOnIdle {
+                host.startListening()
+                val v = host.createView(ctx, id, manager.getAppWidgetInfo(id))
+                val parent = ctx.findViewById<android.view.ViewGroup>(android.R.id.content)
+                val scale = ctx.resources.displayMetrics.density
+                parent.addView(v, (320 * scale).roundToInt(), (160 * scale).roundToInt())
+                book.commit(listOf(fast))
+                v
+            }
+            fun remaining() = view.findViewById<android.widget.Chronometer>(R.id.remaining)?.text?.toString()
+            ui.waitUntil(6000) { remaining()?.isNotEmpty() == true }
+            val before = remaining()
+            ui.waitUntil(4000) { remaining() != null && before != remaining() }
+            ui.runOnIdle { book.commit(listOf(fast.copy(amount = 70.0))) }
+            ui.waitUntil(5000) { remaining() == null }
+            ui.runOnIdle { (view.parent as android.view.ViewGroup).removeView(view) }
+        } finally { ui.runOnIdle { host.stopListening(); host.deleteHost() } }
+    }
+
+    @Test
+    fun signatureLayouts() {
+        sample()
+        val ctx = ui.activity
+        val b = book
+        check(ctx.packageName == "app.nouri.checks.preview")
+        val fast = Entry(Kind.Fast, group = "16", started = System.currentTimeMillis() - 21400000L)
+        val config = b.profile.copy(targetWeight = 72.0)
+        val rows = b.entries + fast + journeySamples()
+        val design = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("design") == "true"
+        val sizes = listOf(154 to 150, 320 to 158, 320 to 222)
+        for (theme in listOf(WidgetTheme.Midnight, WidgetTheme.Ocean, WidgetTheme.Light, WidgetTheme.Transparent)) {
+            for ((width, height) in sizes) {
+                val screen = ui.runOnIdle {
+                    val frame = android.widget.FrameLayout(ctx)
+                    val density = ctx.resources.displayMetrics.density
+                    val w = (width * density).roundToInt()
+                    val h = (height * density).roundToInt()
+                    val bitmap = android.graphics.Bitmap.createBitmap(w, (h+16) * 4, android.graphics.Bitmap.Config.ARGB_8888)
+                    val canvas = android.graphics.Canvas(bitmap)
+                    canvas.drawColor(0xff5e6582.toInt())
+                    for (kind in signatureTiles) {
+                        val tile = TileData(kind, config, rows, b.today)
+                        val view = signatureViews(ctx, tile, width.toFloat(), height.toFloat(), theme.night(true), theme)
+                            .apply(ctx, frame)
+                        val exact = android.view.View.MeasureSpec.EXACTLY
+                        view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, exact),
+                            android.view.View.MeasureSpec.makeMeasureSpec(h, exact))
+                        view.layout(0, 0, w, h)
+                        if (kind == TileKind.Balance || kind == TileKind.Capture) {
+                            val camera = view.findViewById<android.view.View>(R.id.food_camera)
+                            assertEquals("Capture food", camera.contentDescription)
+                            assertTrue(camera.isClickable && camera.width > 0 && camera.height > 0)
+                        }
+                        if (kind == TileKind.Capture) for (id in listOf(R.id.scan_code,R.id.speak_meal,R.id.enter_meal)) {
+                            assertTrue(view.findViewById<android.view.View>(id).isClickable)
+                        }
+                        if (kind == TileKind.Fasting) {
+                            val chrono = view.findViewById<android.widget.Chronometer>(R.id.remaining)
+                            assertTrue(chrono.isCountDown)
+                            assertTrue(chrono.base > android.os.SystemClock.elapsedRealtime())
+                        }
+                        view.draw(canvas)
+                        canvas.translate(0f, h + 16f)
+                    }
+                    bitmap
+                }
+                if (design) File(ctx.cacheDir, "Tiles${theme.name}$height.png").outputStream().use {
+                    screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                screen.recycle()
+            }
+        }
+    }
+
+    @Test
     fun homescreenWidgets() {
         sample()
         ui.runOnIdle {
             val ctx = ui.activity
+            if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("design") == "true") {
+                // Launcher picker art uses only sample data, never a user's diary.
+                check(ctx.packageName == "app.nouri.checks.preview")
+                for (kind in TileKind.entries) {
+                    val example = book.dayRows + (1L..3L).map { Entry(Kind.Meal, book.today.minusDays(it)) }
+                    val tile = TileData(kind, book.profile.copy(targetWeight = 72.0),
+                        example + journeySamples() + Entry(Kind.Fast, group = "16", started = System.currentTimeMillis() - 21400000L), book.today)
+                    val bitmap = tileArt(ctx, tile, 320f, if (kind == TileKind.Balance) 206f else 140f,
+                        true, if (kind in signatureTiles) WidgetTheme.Ocean else WidgetTheme.Auto)
+                    File(ctx.cacheDir, "picker_${kind.name.lowercase()}.png").outputStream().use {
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                    bitmap.recycle()
+                }
+            }
             for ((provider, label) in
                 listOf(
                     DailyTile::class.java to "1,260 / 2,250 kcal",
@@ -2719,7 +3644,7 @@ data: {"choices":[{"delta":{"content":"world"}}]}
                 val content = widget.apply(ctx, android.widget.FrameLayout(ctx))
                 assertEquals(
                     label,
-                    content.findViewById<android.widget.TextView>(R.id.energy).text.toString(),
+                    content.findViewById<android.widget.ImageView>(R.id.widget_face).contentDescription.toString(),
                 )
             }
         }

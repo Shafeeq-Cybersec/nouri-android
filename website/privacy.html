@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Nouri for Android</title>
+  <link rel="canonical" href="https://shafeeq-cybersec.github.io/nouri-app/privacy.html">
+  <meta name="description" content="How Nouri for Android stores your diary, uses permissions and handles optional connected services, backups and deletion.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/nouri.svg">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css?v=41">
+</head>
+<body class="privacy">
+  <header class="topbar">
+    <div class="wrap bar">
+      <a class="brand" href="index.html"><img src="assets/nouri.svg" width="44" height="44" alt="">Nouri</a>
+      <button class="circle theme" aria-label="Switch to night mode">
+        <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>
+        <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+      <a class="text-link" href="index.html">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M11 5l-7 7 7 7"/></svg>
+        Back to download
+      </a>
+    </div>
+  </header>
+  <main class="policy">
+    <h1>Nouri <em>privacy policy</em></h1>
+    <p class="effective">Effective 24 December 2026 · Shafeeq · Nouri 0.22.0</p>
+
+    <h2>Contact</h2>
+    <p>For privacy, support or deletion questions, email <a href="mailto:shafeeq.connect@gmail.com">shafeeq.connect@gmail.com</a>.</p>
+
+    <h2>Your diary</h2>
+    <p>Nouri works without an account. Your profile, goals, allergies, measurements, meals, photos, water, activity, weight, fasting records, drafts, notes, Coach history and settings are stored in the app’s private storage on this device. Nouri uses them to show your diary, reminders, estimates, progress and coaching. Widgets and notifications can display information outside the app. You can remove widgets or turn off notifications.</p>
+
+    <h2>Personalized plan</h2>
+    <p>If you save an estimate, Nouri stores your age at setup, sex, height, goal, activity and pace on this device and adds your starting weight to the diary. The calculation works offline. These details are included in diary backups. To remove the calculation inputs, use Settings → Personalized plan → Forget saved answers. This keeps your daily targets and diary records. Edit your goals separately in Settings and remove weigh-ins from your diary. Previously exported backups are unchanged.</p>
+
+    <h2>Widgets and reminders</h2>
+    <p>Home screen widgets can show your weight, goals, streaks and daily totals to anyone who can see your screen. The Water widget adds a drink when tapped. You can edit the entry in your diary or remove the widget from your launcher.</p>
+    <p>Reminders use your schedule and diary on this device. Notification access is optional. On Android 12 and later, you can allow Alarms &amp; reminders for more precise timing. If you turn off that access in Android settings, reopen Nouri to resume approximate scheduling. You can turn off reminders in Settings → Reminders.</p>
+
+    <h2>App updates</h2>
+    <p>The downloadable APK checks GitHub for new Nouri releases about once a day when online. You can turn off automatic checks in Settings → App updates and check manually. GitHub receives standard connection details such as your IP address. No diary data, advertising ID or personal profile is sent with a check. Update alerts are optional. Choosing Update now opens the APK download in your browser. Android asks you to approve installation.</p>
+
+    <h2>Health Connect</h2>
+    <p>With permission, Nouri reads steps, weight, exercise, meals and hydration to import the categories and dates you choose. You can preview imports and enable step refresh when Nouri opens. You may send an individual workout’s title, type and times to Health Connect.</p>
+    <p>These records may be available to other apps you authorize there. Review or revoke access in Health Connect. Revoking access stops new reads and writes. Delete existing copies in each app separately. Health records saved in your diary may appear in your totals, backups, exports and summaries you choose to share.</p>
+
+    <h2>Photos, location and voice</h2>
+    <p>Nouri requests camera access for meal photos and barcode scans. You can also select a photo with the Android picker. Food scanning starts on your device.</p>
+    <p>To avoid sending the same photo twice, Nouri can reuse up to 32 recent food estimates for seven days. It stores food names, amounts, nutrition, positions and an image fingerprint in private cache storage, without a second photo, your notes or your key. This cache stays out of backups. Open the estimate menu and choose “Forget this estimate” to remove a result. Clearing the app cache also removes estimates.</p>
+    <p>You can send a photo and optional note to the displayed model provider for a nutrition estimate. If you turn on “Gemini if unsure”, Nouri automatically sends a new scan photo to Google Gemini when local recognition is uncertain. This uses your saved Gemini key and may cost money. Turn it off in the scanner or under Settings → Coach access.</p>
+    <p>On-device ML Kit analyzes labels, photos and barcodes. Google may receive SDK diagnostics such as device details, errors and performance metrics. The barcode scanner automatically looks up a recognized number. Barcode camera frames and scanned nutrition labels stay on your device. For a new lookup or a refresh, Nouri sends the barcode and requested fields to Open Food Facts and may retrieve the product photo from its image service.</p>
+    <p>Nouri caches up to 80 recent listings and their thumbnails in private app cache storage for offline use. It removes entries older than 30 days on the next lookup. Android may clear them sooner. Settings → Barcode details → Clear barcode cache removes the cache and keeps your diary entries.</p>
+    <p>Optional workout distance uses location while the timer is running and visible. Nouri stores distance without saving route coordinates. Device speech services can receive audio for transcription and text for playback and may process them online. Nouri does not retain microphone recordings.</p>
+
+    <h2>Coach and meal estimates</h2>
+    <p>Offline Coach uses local diary data. Connecting your own key is optional. By default your API key stays in memory for this session.</p>
+    <p>If you choose Remember on this device, Nouri encrypts one key per provider, its endpoint, model and your defaults using Android Keystore. You can choose different providers for Coach and food scanning. Nouri restores saved connections locally when you open the app. Anyone with access to your unlocked app can use these connections. Nouri excludes them from backups and device transfers.</p>
+    <p>To remove a saved connection, open Settings → Coach access, select your provider and choose Forget saved key. To revoke the key, use your provider’s account settings. A connection test sends a short test prompt.</p>
+    <p>When you approve an estimate or question, the selected service receives the prompt and any selected details, such as nutrition, water totals, exercise or photos, over HTTPS. Providers include OpenAI, Google Gemini, Groq, OpenRouter and the custom server you choose. Routers may forward data to other models. Your provider can charge for use. Check its handling, retention and training terms before connecting. Never include secrets in a prompt.</p>
+
+    <h2>Sharing and backups</h2>
+    <p>Only share information you want others to see. A chosen app, clipboard, photo library, document service or cloud folder may keep a separate copy.</p>
+    <p>ZIP backups include your diary, Coach history, settings and photos. Nouri does not encrypt exported files. Choose private storage. Scheduled backups keep older copies until you remove them. Stop automatic backups in Settings. Android’s automatic app backup and device transfer are disabled by Nouri.</p>
+
+    <h2>Retention and deletion</h2>
+    <p>Your records remain until you remove them or clear Nouri’s app storage. Remove individual diary entries and Coach questions in the app. Unreferenced meal photos are cleaned up on a subsequent launch after undo expires. Temporary sharing images older than 24 hours are cleaned up when preparing another share.</p>
+    <p>To erase all local data, clear storage in Android app settings or uninstall the app. Separately remove exported files, shared pictures and Health Connect records. Contact external providers directly about their copies.</p>
+
+    <h2>Privacy and safety</h2>
+    <p>Nouri does not sell your information or use health data for advertising. Network services can see your IP address and apply their own privacy practices.</p>
+    <p>If you contact the developer by email, your address and the information you choose to include are visible to the developer. Do not send your API key or medical details. If you use direct in-app reporting, the report contains the reason and feature only. It excludes the answer, prompt, diary, photos and key. Report categories are used to improve safety and are retained for up to 30 days.</p>
+    <p>Nouri provides wellness estimates and cannot diagnose, treat or prevent medical conditions. Consult a qualified professional for medical decisions.</p>
+  </main>
+  <aside class="policy hosting" aria-labelledby="web-privacy">
+    <h2 id="web-privacy">About this download site</h2>
+    <p>GitHub hosts these pages and the APK. GitHub Pages logs visitor IP addresses for security. See <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub’s data collection notice</a>. This site saves your day or night theme in your browser and creates the QR code on your device.</p>
+  </aside>
+  <footer>
+    <div class="wrap foot">
+      <a class="brand" href="index.html"><img src="assets/nouri.svg" width="34" height="34" alt="">Nouri</a>
+      <div class="foot-links">
+        <a href="index.html">Download APK</a>
+        <a href="index.html#widgets">Widgets</a>
+        <a href="index.html#installation">Installation</a>
+        <a href="index.html#release">Release notes</a>
+      </div>
+      <a class="github" href="https://github.com/Shafeeq-Cybersec/nouri-android" target="_blank" rel="noopener noreferrer" aria-label="Nouri Android source code on GitHub (opens in a new tab)">Source on GitHub <svg class="icon outbound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+    </div>
+  </footer>
+</body>
+</html>

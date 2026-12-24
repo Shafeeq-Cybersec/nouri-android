@@ -1,8 +1,20 @@
 # Nouri · Screen gallery
 
-[Back to the project](../README.md) · **Android Preview 0.21.0**
+[Back to the project](../README.md) · **Android Preview 0.22.0** · [Download and release notes](https://shafeeq-cybersec.github.io/nouri-app/#release)
 
-These full-resolution screenshots come from an Android emulator with sample entries, a fictional profile and a simulated scan response. They use Nouri’s ocean-blue accent. Artwork inside a sharing template has its own palette. Select a screen to inspect the original PNG.
+These Android screenshots use sample data, including a fictional profile and simulated meal and packet results. Select a screen to inspect the original PNG.
+
+## New in 0.22.0
+
+| Personal plan | Home screen widgets | Reminders |
+| :---: | :---: | :---: |
+| ![Personalized daily targets](../website/assets/screens/plan.png) | ![Daily Balance and widget themes](../website/assets/screens/widgets.png) | ![Check-ins and precise timing](../website/assets/screens/reminders.png) |
+
+[Preview all nine widgets](https://shafeeq-cybersec.github.io/nouri-app/#widgets) · [Personalized plan guide](personalized-plan.md)
+
+| Barcode portions | Update preferences |
+| :---: | :---: |
+| ![Review half a packet before adding it](../website/assets/screens/packet.png) | ![Automatic checks and optional notifications](../website/assets/screens/updates.png) |
 
 ## Today
 

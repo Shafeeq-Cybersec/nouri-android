@@ -1,0 +1,14 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/shell" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+    <ImageView android:id="@+id/widget_face" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY"
+        android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <TextView android:importantForAccessibility="no" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="28"/>
+        <Chronometer android:id="@+id/remaining" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="28" android:gravity="center_vertical" android:textStyle="bold" android:fontFamily="sans-serif"
+            android:maxLines="1" android:includeFontPadding="false" />
+        <TextView android:importantForAccessibility="no" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="44"/>
+    </LinearLayout>
+</FrameLayout>

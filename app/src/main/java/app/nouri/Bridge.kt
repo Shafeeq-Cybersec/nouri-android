@@ -24,8 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.core.content.FileProvider
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.common.InputImage
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -33,13 +31,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DeviceTools(
-    val camera: (Boolean) -> Unit,
+    val camera: () -> Unit,
     val gallery: () -> Unit,
     val reference: (Entry) -> Unit,
     val voice: (Boolean) -> Unit,
     val backup: (Boolean) -> Unit,
     val restore: () -> Unit,
-    val notifyAt: (List<Int>, List<Int>) -> Unit,
 )
 
 val LocalTools = staticCompositionLocalOf<DeviceTools> { error("Missing device actions") }
@@ -48,31 +45,31 @@ val LocalTools = staticCompositionLocalOf<DeviceTools> { error("Missing device a
 fun PlatformActions(content: @Composable () -> Unit) {
     val b = journal
     val ctx = LocalContext.current
-    var barcode by rememberSaveable { mutableStateOf(false) }
     var coach by rememberSaveable { mutableStateOf(false) }
-    var times by rememberSaveable { mutableStateOf(intArrayOf()) }
-    var days by rememberSaveable { mutableStateOf(intArrayOf()) }
-    val temp = remember { File(File(ctx.cacheDir, "camera").apply { mkdirs() }, "latest.jpg") }
-    val uri = remember { FileProvider.getUriForFile(ctx, ctx.packageName + ".capture", temp) }
+    // Avoid opening a file provider on the launch path. The callback also runs
+    // after activity recreation, so keep the capture path deterministic.
+    val temp = remember(ctx) { File(ctx.cacheDir, "camera/latest.jpg") }
+    val uri by remember(ctx) { lazy {
+        temp.parentFile?.mkdirs()
+        FileProvider.getUriForFile(ctx, ctx.packageName + ".capture", temp)
+    } }
     val photo =
         rememberLauncherForActivityResult(TakePicture()) { success ->
-            if (success) b.acceptImage(uri, barcode, temp) else temp.delete()
+            if (success) b.acceptImage(uri, temp) else temp.delete()
         }
     // The system capture intent also requires the grant once CAMERA is declared.
     fun openSystemCamera() {
         try { photo.launch(uri) } catch (_: Exception) {
-            if (barcode) b.open(Panel.Scan, b.newMeal(), "#barcode")
-            else b.message("No camera available. Choose a photo instead.")
+            b.message("No camera available. Choose a photo instead.")
         }
     }
     val cameraGrant=rememberLauncherForActivityResult(RequestPermission()) { granted ->
         if(granted) openSystemCamera()
-        else if (barcode) b.open(Panel.Scan,b.newMeal(),"#barcode")
         else b.message("Camera access is off. You can still choose a photo.")
     }
     val gallery =
         rememberLauncherForActivityResult(GetMultipleContents()) { picked ->
-            if (picked.size == 1) b.acceptImage(picked.first(), false)
+            if (picked.size == 1) b.acceptImage(picked.first())
             else if (picked.size > 1) b.importPhotos(picked.distinct())
         }
     var movementId by rememberSaveable { mutableStateOf("") }
@@ -108,22 +105,9 @@ fun PlatformActions(content: @Composable () -> Unit) {
             it?.let { dest -> b.export(dest, true) }
         }
     val load = rememberLauncherForActivityResult(OpenDocument()) { it?.let(b::readBackup) }
-    fun schedule() {
-        b.configure(
-            b.profile.copy(reminder = -1, alerts = times.toList(), alertDays = days.toList())
-        )
-        scheduleCheckIn(ctx, b.profile)
-        b.done()
-        b.message(if (times.isEmpty()) "Reminders off" else "Reminders saved")
-    }
-    val permission =
-        rememberLauncherForActivityResult(RequestPermission()) { allowed ->
-            if (allowed) schedule() else b.message("Notifications are off")
-        }
     val tools =
         DeviceTools(
-            camera = { scan ->
-                barcode = scan
+            camera = {
                 if (ctx.checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                     openSystemCamera()
                 else cameraGrant.launch(android.Manifest.permission.CAMERA)
@@ -165,45 +149,12 @@ fun PlatformActions(content: @Composable () -> Unit) {
                     )
                 )
             },
-            notifyAt = { selected, weekdays ->
-                times = selected.toIntArray()
-                days = weekdays.toIntArray()
-                if (selected.isNotEmpty() && android.os.Build.VERSION.SDK_INT >= 33)
-                    permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                else schedule()
-            },
         )
     CompositionLocalProvider(LocalTools provides tools, content = content)
 }
 
-private fun Journal.acceptImage(uri: Uri, barcode: Boolean, capture: File? = null) {
-    val ctx = getApplication<android.app.Application>()
+private fun Journal.acceptImage(uri: Uri, capture: File? = null) {
     val row = newMeal().let { it.copy(group = route?.entry?.group?.takeIf { name -> name in categories } ?: it.group) }
-    if (barcode) {
-        val scan = BarcodeScanning.getClient()
-        try {
-            scan
-                .process(InputImage.fromFilePath(ctx, uri))
-                .addOnSuccessListener { codes ->
-                    val digits =
-                        codes
-                            .mapNotNull { it.rawValue }
-                            .firstOrNull { it.matches(Regex("\\d{8,14}")) }
-                    open(Panel.Scan, row.copy(code = digits.orEmpty()), "#barcode")
-                    if (digits == null) message("No barcode detected. Enter the digits.")
-                }
-                .addOnFailureListener { open(Panel.Scan, row, "#barcode") }
-                .addOnCompleteListener {
-                    scan.close()
-                    capture?.delete()
-                }
-        } catch (_: Exception) {
-            scan.close()
-            capture?.delete()
-            open(Panel.Scan, row, "#barcode")
-        }
-        return
-    }
     task("Saving photo") {
         val name =
             try {
@@ -313,7 +264,7 @@ fun Photos() {
         "A photo stays on this device until you choose to share or analyze it. Add nutrition now or come back later."
     )
     Action("Take a photo", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth()) {
-        tools.camera(false)
+        tools.camera()
     }
     Action("Choose photos", Icons.Rounded.Image, Modifier.fillMaxWidth(), false) { tools.gallery() }
     Hint("Select up to 20 photos. You can add meal details later in the To log tab.")

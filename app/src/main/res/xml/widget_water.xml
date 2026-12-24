@@ -1,0 +1,8 @@
+<!-- Older launchers use minWidth and minHeight. Android 12+ also accepts cell counts. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+ xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31"
+ android:minWidth="220dp" android:minHeight="110dp"
+ android:targetCellWidth="4" android:targetCellHeight="2"
+ android:minResizeWidth="112dp" android:minResizeHeight="100dp" android:updatePeriodMillis="1800000"
+ android:previewImage="@drawable/picker_water"
+ android:initialLayout="@layout/today" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>

@@ -155,18 +155,16 @@ internal fun ChoiceStrip(
 internal fun Personalize() {
     val b = journal
     val p = b.profile
-    val welcome = b.route?.text == "welcome"
     val goals = listOf("Track my meals", "Build a protein habit", "Drink more water")
     val aims = listOf("Consistency", "Nutrition", "Hydration")
     var focus by rememberSaveable { mutableIntStateOf(aims.indexOf(p.aim).coerceAtLeast(0)) }
-    var changed by rememberSaveable { mutableStateOf(welcome) }
+    var changed by rememberSaveable { mutableStateOf(false) }
     var region by rememberSaveable { mutableStateOf(p.cuisine) }
     val systems = listOf("Metric", "US customary")
     var units by rememberSaveable {
         mutableStateOf(if (p.pounds != p.ounces) "Custom" else systems[if (p.pounds) 1 else 0])
     }
     fun leave() {
-        if (welcome) b.configure(p.copy(personalized = true))
         b.done()
     }
     BackHandler { leave() }
@@ -186,7 +184,7 @@ internal fun Personalize() {
                 tint = hue,
             )
             Txt(" Nouri", 20, hue, bold, Modifier.weight(1f))
-            Link(if (welcome) "Skip" else "Cancel") { leave() }
+            Link("Cancel") { leave() }
         }
         Box(
             Modifier.fillMaxWidth().height(if (windowDp.height < 780.dp) 122.dp else 151.dp),
@@ -278,7 +276,7 @@ internal fun Personalize() {
         }
         Spacer(Modifier.height(22.dp))
         Action(
-            if (welcome) "Continue" else "Save preferences",
+            "Save preferences",
             Icons.AutoMirrored.Rounded.ArrowForward,
             Modifier.fillMaxWidth(),
         ) {

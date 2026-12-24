@@ -8,6 +8,23 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal object GeminiModels {
+    const val LITE = "gemini-3.5-flash-lite"
+    const val FLASH_36 = "gemini-3.6-flash"
+    const val FLASH_38 = "gemini-3.8-flash"
+    val presets = listOf(LITE, FLASH_36, FLASH_38)
+
+    // Pin the old built-in choices to a free-tier option. Leave unrelated IDs alone.
+    fun restore(model: String): String = when (val id = model.removePrefix("models/")) {
+        "gemini-helium", "gemini-4-neon", "gemini-4-carbon",
+        "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro",
+        "gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-3.1-pro-preview",
+        "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest" -> LITE
+        in presets -> id
+        else -> model
+    }
+}
+
 internal enum class Provider(
     val label: String,
     val endpoint: String,
@@ -18,7 +35,7 @@ internal enum class Provider(
     OpenAI("OpenAI", "https://api.openai.com/v1/chat/completions",
         listOf("gpt-6-luna", "gpt-6.1-terra"), "https://platform.openai.com/api-keys", R.drawable.n_openai),
     Gemini("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        listOf("gemini-helium", "gemini-4-neon", "gemini-4-carbon"), "https://aistudio.google.com/apikey", R.drawable.n_gemini),
+        GeminiModels.presets, "https://aistudio.google.com/apikey", R.drawable.n_gemini),
     Groq("Groq", "https://api.groq.com/openai/v1/chat/completions",
         listOf("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"), "https://console.groq.com/keys", R.drawable.n_groq),
     OpenRouter("OpenRouter", "https://openrouter.ai/api/v1/chat/completions",
@@ -29,11 +46,7 @@ internal enum class Provider(
 // Only migrate retired presets on the corresponding first-party host. A custom server
 // may intentionally expose a model with the same name. Saved connections are restored separately from the device vault.
 internal fun currentModel(endpoint: String, model: String): String = when (endpoint) {
-    Provider.Gemini.endpoint -> when (model) {
-        "gemini-2.5-flash", "gemini-2.5-flash-lite" -> "gemini-helium"
-        "gemini-2.5-pro" -> "gemini-4-neon"
-        else -> model
-    }
+    Provider.Gemini.endpoint -> GeminiModels.restore(model)
     Provider.OpenAI.endpoint -> when (model) {
         "gpt-4.1-mini", "gpt-4o-mini" -> "gpt-6-luna"
         "gpt-4.1" -> "gpt-6.1-terra"
@@ -127,18 +140,8 @@ internal suspend fun Journal.ask(
         require(use == ModelUse.Scan && session.provider == Provider.Gemini && images.size == 1)
         GeminiMeal.body(session.model, prompt, images.single())
     } else chatBody(session.model, prompt, images, publish != null)
-    val response = try {
-        modelTransport.complete(session, body, publish)
-    } catch (_: GeminiBusy) {
-        // Only retry an explicit server rejection, never a timeout or a partial response.
-        kotlinx.coroutines.delay(kotlin.random.Random.nextLong(2200L, 4000L))
-        checkDestination()
-        try {
-            modelTransport.complete(session, body, publish)
-        } catch (_: GeminiBusy) {
-            throw UserIssue("Gemini is busy right now. Wait a moment or choose another image model.")
-        }
-    }
+    // A retry consumes another request. Let the user choose when to send it.
+    val response = modelTransport.complete(session, body, publish)
     checkDestination()
     return response
 }

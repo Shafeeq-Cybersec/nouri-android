@@ -324,6 +324,23 @@ private fun ConnectProvider(provider: Provider, requested: ModelUse?, forget: ()
         }
     }
     if (other) Field("Model name", model) { if (!testing) { model = it; reset() } }
+    if (provider == Provider.Gemini) {
+        val limits = "https://aistudio.google.com/rate-limit"
+        Spacer(Modifier.height(10.dp))
+        Txt(when {
+            other -> "Custom models may require billing. Check the model ID and pricing before sending a request."
+            model == GeminiModels.LITE -> "Flash-Lite is the default for everyday use. Free limits depend on your Google project."
+            else -> "Each model has its own request limits. Your Google project determines pricing."
+        }, 14, muted)
+        Row(Modifier.clip(RoundedCornerShape(12.dp)).testTag("geminiLimits")
+            .clickable {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, limits.toUri())) }
+                    .onFailure { issue = "Open $limits in your browser." }
+            }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt("View limits in AI Studio", 15, accent, semi)
+            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.padding(start = 6.dp).size(17.dp), tint = accent)
+        }
+    }
     if (provider.textOnly(model)) Hint("Text only. Choose an image model to share meal photos.")
     if (provider == Provider.OpenRouter && model == "openrouter/auto")
         Hint("OpenRouter chooses a model and downstream provider. Prices and data policies vary.")
@@ -378,6 +395,7 @@ private fun ConnectProvider(provider: Provider, requested: ModelUse?, forget: ()
     RememberConnection(!testing && !b.connectionBusy, keep, saved) { keep = it; reveal = false; focus.clearFocus() }
     Spacer(Modifier.height(11.dp))
     Txt(if (keep && saved && !reuseKey) "This replaces only this provider’s key. Provider charges may apply."
+        else if (provider == Provider.Gemini) "Testing is optional and uses one request. No diary data is sent. Provider charges may apply."
         else "Testing sends no diary data. Provider charges may apply.", 13, muted)
     Spacer(Modifier.height(20.dp))
     val textOnly = forScan && provider.textOnly(model)

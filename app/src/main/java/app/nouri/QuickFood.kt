@@ -124,16 +124,20 @@ internal fun QuickFood(repeat: Boolean) {
     val matches =
         key(q, scope, group, fresh.day) {
             val requestLimit = limit
+            // Capture both choices before dispatch. A worker must never read the
+            // next query's live Compose state while finishing the previous one.
+            val searchScope = scope
+            val mealGroup = group
             val result by
                 produceState<List<MealPick>?>(null, requestLimit, p.cuisine, personal) {
                     if (repeat) return@produceState
-                    val index = if (scope == 1) null else FoodLibrary.get(b)
+                    val index = if (searchScope == 1) null else FoodLibrary.get(b)
                     value =
                         withContext(Dispatchers.Default) {
                             val clean = searchKey(term)
                             val words = clean.split(' ').filter(String::isNotBlank)
                             val own =
-                                if (scope == 2) emptyList()
+                                if (searchScope == 2) emptyList()
                                 else
                                     personal
                                         .asSequence()
@@ -146,7 +150,7 @@ internal fun QuickFood(repeat: Boolean) {
                                         .mapNotNull { amountQuery.size(MealPick(listOf(it))) }
                                         .sortedBy {
                                             when {
-                                                clean.isEmpty() && it.cover.group == group -> 0
+                                                clean.isEmpty() && it.cover.group == mealGroup -> 0
                                                 searchKey(it.name) == clean -> 0
                                                 else -> 1
                                             }
@@ -155,12 +159,12 @@ internal fun QuickFood(repeat: Boolean) {
                                         .toList()
                             val catalog =
                                 index
-                                    ?.find(term, p.cuisine, scope == 2, requestLimit + 1)
+                                    ?.find(term, p.cuisine, searchScope == 2, requestLimit + 1)
                                     .orEmpty()
                                     .mapNotNull { record ->
                                         amountQuery.size(
                                             MealPick(
-                                                listOf(record.entry(fresh.day, group)),
+                                                listOf(record.entry(fresh.day, mealGroup)),
                                                 record.serving,
                                             )
                                         )
@@ -319,7 +323,7 @@ internal fun QuickFood(repeat: Boolean) {
                                         .clickable {
                                             when (i) {
                                                 0 -> b.open(Panel.Photos, fresh)
-                                                1 -> b.open(Panel.Scan, fresh, "#barcode")
+                                                1 -> b.open(Panel.Barcode, fresh)
                                                 2 -> b.open(Panel.EditMeal, fresh, "simple")
                                                 else -> b.open(Panel.Food, fresh, "repeat")
                                             }

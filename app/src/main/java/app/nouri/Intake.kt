@@ -193,7 +193,7 @@ fun ProductPreferences() {
     val p = b.profile
     SheetTop("Barcode details")
     Hint(
-        "Choose which details to include in notes for new Open Food Facts lookups. Nutrition and product name are always requested."
+        "Choose which details to include in notes for new Open Food Facts lookups. Name, brand, nutrition, pack size, serving size and product image are used for the preview."
     )
     Glass(Modifier.fillMaxWidth(), padding = 14) {
         productOptions.forEach { field ->
@@ -207,4 +207,12 @@ fun ProductPreferences() {
         "Unavailable details are skipped. The watch list only checks visible text. Check the package for ingredients and allergens."
     )
     Link("Restore defaults") { b.configure(p.copy(productFields = defaultProductFields)) }
+    Hint("Recent products and thumbnail images stay on this device for up to 30 days. Android may free this space earlier.")
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Link("Clear barcode cache") {
+        b.task("Clearing barcode cache") {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ProductStore(context).clear() }
+            b.message("Barcode cache cleared")
+        }
+    }
 }

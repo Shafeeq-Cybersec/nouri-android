@@ -5,6 +5,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-permission android:name="android.permission.health.READ_STEPS"/>
@@ -47,25 +48,50 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
             </intent-filter>
         </activity-alias>
+        <activity-alias android:name=".WidgetEntry" android:exported="false" android:targetActivity=".MainActivity"/>
+        <receiver android:name=".BalanceTile" android:exported="false" android:label="Nouri Daily Balance">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance"/>
+        </receiver>
+        <receiver android:name=".CaptureTile" android:exported="false" android:label="Nouri Quick Capture">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_capture"/>
+        </receiver>
+        <receiver android:name=".FastingTile" android:exported="false" android:label="Nouri Fasting Timer">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fasting"/>
+        </receiver>
+        <receiver android:name=".JourneyTile" android:exported="false" android:label="Nouri Weight Journey">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_journey"/>
+        </receiver>
         <receiver android:name=".DailyTile" android:exported="false" android:label="Nouri Today">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/summary"/>
         </receiver>
         <receiver android:name=".WaterTile" android:exported="false" android:label="Nouri Water">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/summary"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_water"/>
         </receiver>
         <receiver android:name=".ProteinTile" android:exported="false" android:label="Nouri Protein">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/summary"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_protein"/>
         </receiver>
         <receiver android:name=".VoiceTile" android:exported="false" android:label="Nouri Voice Coach">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/summary"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_coach"/>
         </receiver>
+        <receiver android:name=".RhythmTile" android:exported="false" android:label="Nouri Consistency">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_rhythm"/>
+        </receiver>
+        <receiver android:name=".WaterQuickAdd" android:exported="false"/>
         <receiver android:name=".CheckIn" android:exported="false">
             <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
             </intent-filter>

@@ -47,10 +47,10 @@ val swatches =
             0xFFEEC89F,
             0xFFFF8C65,
             0xFFAAA6FF,
-            0xFF7FCCFF,
+            0xFF7FCCFF, // Ocean Blue
             0xFFD0EAA1,
             0xFFE5E3FA,
-            0xFFB9A1FF, // New default. Preserve all existing palette indices.
+            0xFFB9A1FF,
         )
         .map { Color(it) }
 val mint = Color(0xFF60E1B2)
