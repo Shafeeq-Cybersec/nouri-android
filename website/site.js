@@ -155,15 +155,9 @@ for (const choice of widgetChoices) {
   });
 }
 
-// Share the public release even from a local copy of the page.
-const apk = $('#apk');
-const downloadURL = apk.href;
+// Shared links open the verifier without starting a large transfer on page load.
+const downloadURL = 'https://shafeeq-cybersec.github.io/nouri-app/#get';
 const scan = $('.scan-dialog');
-// The offline distribution ZIP also contains a local copy of the same APK.
-if (location.protocol === 'file:') {
-  const filename = new URL(downloadURL).pathname.split('/').pop();
-  for (const link of all('a[download]')) link.href = 'downloads/' + filename;
-}
 try {
   const qr = qrcode(0, 'M');
   qr.addData(downloadURL);
@@ -176,7 +170,7 @@ try {
   }
 } catch {
   for (const image of all('.qr-image')) image.hidden = true;
-  for (const hint of all('.scan-hint')) hint.textContent = 'The code is unavailable. Use the APK link to download Nouri.';
+  for (const hint of all('.scan-hint')) hint.textContent = 'The code is unavailable. Use Download APK on this page.';
 }
 for (const button of all('[data-scan]')) button.onclick = () => scan.showModal();
 $('a', scan).onclick = () => scan.close();

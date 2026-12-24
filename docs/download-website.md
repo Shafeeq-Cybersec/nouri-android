@@ -2,33 +2,35 @@
 
 The [live website](https://shafeeq-cybersec.github.io/nouri-app/) and [privacy policy](https://shafeeq-cybersec.github.io/nouri-app/privacy.html) run on GitHub Pages. The [website repository](https://github.com/Shafeeq-Cybersec/nouri-app) hosts the site and preview releases. The header and footer link to the public [Android source code](https://github.com/Shafeeq-Cybersec/nouri-android).
 
-The download buttons and both on-page QR codes point to [Nouri.apk](https://github.com/Shafeeq-Cybersec/nouri-app/releases/download/v0.22.0/Nouri.apk) on GitHub Releases. The current Android preview is 0.22.0, build 41, 109.5 MB. The version stays in the release tag and the file name stays the same for visitors. The web page also provides the SHA-256 digest.
+The three download controls start a verified transfer of Nouri 0.22.0, build 41, 109.5 MB. The [Pages workflow](https://github.com/Shafeeq-Cybersec/nouri-app/blob/main/.github/workflows/pages.yml) checks the release APK against the byte count and SHA-256 on the page and in the manifest. The browser checks the same file again before saving it. A mismatch blocks the save. Canceling the dialog aborts the transfer.
 
-Use the [website QR code](https://shafeeq-cybersec.github.io/nouri-app/downloads/nouri-qr.png) on printed material so it can reach future versions. The current [direct APK QR code](https://shafeeq-cybersec.github.io/nouri-app/downloads/nouri-apk-qr.png) encodes the versioned 0.22.0 download.
+The [website QR code](https://shafeeq-cybersec.github.io/nouri-app/downloads/nouri-qr.png) opens the homepage. The [download QR code](https://shafeeq-cybersec.github.io/nouri-app/downloads/nouri-apk-qr.png) and the copied download link open [the verifier](https://shafeeq-cybersec.github.io/nouri-app/#get). The visitor chooses when to start the transfer. GitHub counts direct release asset requests, including cache misses during deployment. Website downloads use the Pages copy and have no separate counter.
 
 The [widget gallery](https://shafeeq-cybersec.github.io/nouri-app/#widgets) uses the nine Android launcher previews from `app/src/main/res/drawable-nodpi/picker_*.png`. Their copies in `website/assets/widgets/` omit the `picker_` prefix. Keep Daily Balance selected by default.
 
 ## Run a local preview
 
-The prepared site already contains the APK. On a fresh checkout, copy the matching preview APK into `website/downloads/` first. Git ignores the binary. From the Android repository root, run the following commands in PowerShell.
+On a fresh checkout, put the matching preview APK in `website/downloads/`. Git ignores the binary. From the Android repository root, run these commands in PowerShell to serve the same versioned path as Pages.
 
 ```powershell
 $apk = 'website/downloads/Nouri.apk'
 $expected = (Get-Content website/downloads/SHA256SUMS.txt).Split(' ')[0]
 if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw 'APK checksum mismatch' }
+New-Item -ItemType Directory -Path website/downloads/0.22.0 -Force | Out-Null
+Copy-Item -LiteralPath $apk -Destination website/downloads/0.22.0/Nouri.apk
 python -m http.server 4173 --bind 127.0.0.1 --directory website
 ```
 
-Open [the local preview](http://127.0.0.1:4173/). The QR codes point to the public APK even when the website is opened locally. If you open `index.html` directly from the extracted distribution ZIP, the download buttons use the bundled APK.
+Open [the local preview](http://127.0.0.1:4173/). The QR codes point to the public website even when the site is opened locally. If you open `index.html` directly from the extracted distribution ZIP, select the bundled `downloads/Nouri.apk` when prompted. The browser verifies the selected file locally.
 
 Stop the local server with Ctrl+C.
 
 ## Update the release
 
-1. Publish `Nouri.apk` and its checksum under a new version tag in the public download repository’s Releases tab. Replace the local pair under `website/downloads/`. Update all three download URLs, version, date, size, minimum Android version, checksum and release notes in `index.html`. Regenerate `downloads/nouri-apk-qr.png` using the new asset URL.
+1. Publish `Nouri.apk` and its checksum under a new version tag in the public download repository’s Releases tab. Replace the local pair under `website/downloads/`. Update the version, date, exact byte count, displayed size, minimum Android version, manual release link, checksum and release notes in `index.html`. The download QR destination stays stable.
 2. Compare the text of `privacy.html` with `assets/privacy.txt` inside the APK, including the configured contact. The Gradle policy template contains placeholders.
 3. Review the [showcase](gallery.md) screenshots. The site uses WebP and PNG captures with fictional data. Check the widget picker and both themes. Verify the version in the App updates screenshot, social metadata and QR dialog.
-4. Copy only the public site files into the separate `nouri-app` checkout beside this project. Keep the APK in Releases, app code in `nouri-android` and signing materials outside both repositories. Update the public README. GitHub Pages publishes the root of the public `main` branch.
+4. Keep the public site files in sync with the separate `nouri-app` checkout. Keep the APK in Releases, app code in `nouri-android` and signing materials outside both repositories. Update the public README. GitHub Actions stages and deploys the site on pushes to `nouri-app/main`.
 5. Verify the published link and QR codes while signed out. Compare the downloaded APK against the release digest. Package the local contents of `website/` with `index.html` at the archive root.
 
 ## Design assets

@@ -1,0 +1,114 @@
+/* File verification uses the same coastal palette as the landing page. */
+.download-dialog {
+  --status: var(--blue);
+  --status-bg: var(--accent-bg);
+  --arc: 0;
+  width: min(426px, 94vw);
+  max-height: 94dvh;
+  border-radius: 32px;
+  box-shadow: 0 32px 96px #001f484a;
+  overscroll-behavior: contain;
+}
+.download-dialog [hidden] { display: none }
+.download-dialog .close { z-index: 1; color: var(--navy) }
+.download-scene {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: clamp(154px, 25vh, 197px);
+  background: linear-gradient(0deg, var(--paper) 1%, transparent 46%),
+    var(--sky) var(--art) 74% 66% / cover;
+}
+.file-orbit {
+  width: clamp(98px, 16vh, 120px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: 12px;
+  background: color-mix(in srgb,var(--paper) 94%,transparent);
+  box-shadow: 0 0 0 9px #ffffff2b, 0 14px 36px #082e5b26;
+  color: var(--status);
+}
+.file-ring, .file-glyph { position: absolute; fill: none; stroke: currentColor; stroke-linecap: round }
+.file-ring { inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); stroke-width: 4 }
+.file-track { opacity: .14 }
+.file-meter { stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--arc)); transition: stroke-dashoffset .21s ease-out }
+.file-glyph { width: 45%; stroke-width: 2.8; stroke-linejoin: round }
+.file-percent { display: none; font: 700 27px var(--heading); letter-spacing: -.055em; font-variant-numeric: tabular-nums }
+.file-glyph :is(.tick,.error-glyph), .download-dialog:not([data-state=ready]) .arrow,
+.download-dialog[data-state=loading] .file-glyph, .download-dialog[data-state=ready] .file-meter { display: none }
+.download-dialog[data-state=loading] .file-percent,
+.download-dialog[data-state=ok] .tick, .download-dialog[data-state=failed] .error-glyph { display: block }
+.download-dialog[data-state=checking] .file-meter { stroke-dasharray: 32 68; stroke-dashoffset: 0 }
+.download-dialog[data-state=ok] { --status: #006749; --status-bg: #dcf8ed }
+.download-dialog[data-state=failed] { --status: #ac3422; --status-bg: #ffebe7 }
+[data-theme=night] .download-dialog[data-state=ok] { --status: #78efca; --status-bg: #103f3e }
+[data-theme=night] .download-dialog[data-state=failed] { --status: #ffae9f; --status-bg: #50282c }
+.download-body { padding: 0 clamp(18px, 6vw, 32px) 14px }
+.file-label { font-weight: 600; color: var(--status); font-size: 14px; letter-spacing: -.015em }
+.download-dialog h2 { font-size: clamp(26px, 6.7vw, 32px); letter-spacing: -.045em; margin: 10px auto }
+#download-message { color: var(--ink); font-size: 15px; line-height: 1.55; text-wrap: pretty; min-height: 3.1em }
+.file-summary {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 11px;
+  background: var(--tint);
+  border-radius: 18px;
+  padding: 14px;
+  margin: 22px 0 16px;
+}
+.file-size { display: block; color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums }
+.file-badge {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: auto;
+  background: var(--status-bg);
+  color: var(--status);
+  border-radius: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 9px;
+}
+.file-badge .icon { height: 15px; width: 15px }
+.download-dialog .button { width: 100%; min-height: 52px; font-size: 16px; padding: 0 12px }
+.file-secondary { display: block; margin: 6px auto 0; font-size: 14px; font-weight: 500; min-height: 42px; padding-inline: 24px; color: var(--ink) }
+.download-dialog:is([data-state=checking],[data-state=loading]) .file-secondary {
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  min-height: 52px;
+  width: 100%;
+  margin: 0 0 48px;
+}
+.file-secondary:hover, .manual-download a { text-decoration: underline; text-underline-offset: 3px }
+.manual-download { margin-top: 14px; color: var(--ink); font-size: 14px }
+.manual-download a { color: var(--blue) }
+@keyframes verify-turn { to { transform: rotate(270deg) } }
+@keyframes verify-tick { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes verify-pop { 0% { transform: scale(.92) } 54% { transform: scale(1.045) } 100% { transform: scale(1) } }
+@keyframes verify-halo { from { transform: scale(.94); opacity: .48 } to { transform: scale(1.38); opacity: 0 } }
+@media (prefers-reduced-motion: no-preference) {
+  .download-dialog[open] .file-orbit { animation: verify-pop .46s ease-out }
+  .download-dialog[data-state=checking] .file-ring { animation: verify-turn .95s linear infinite }
+  .download-dialog[data-state=ok] .tick { stroke-dasharray: 1; animation: verify-tick .42s ease both }
+  .download-dialog[data-state=ok] .file-orbit::after {
+    content: ""; position: absolute; inset: 0; border: 2px solid currentColor;
+    border-radius: inherit; animation: verify-halo .78s ease-out both;
+  }
+  .download-dialog[data-state=ok] .file-save { animation: arrive .35s ease-out }
+}
+@media (max-width: 380px) {
+  .file-summary { gap: 8px; padding: 11px }
+  .file-size { font-size: 12px }
+  .file-badge { padding: 5px 7px; font-size: 11px }
+  .file-badge .icon { display: none }
+}
+@media (max-height: 590px) {
+  .download-scene { height: 120px }
+  .file-orbit { width: 82px; margin-top: 0 }
+  .file-percent { font-size: 21px }
+  .file-summary { margin: 12px 0 }
+}
